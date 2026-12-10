@@ -1,7 +1,28 @@
-import { useTranslations } from 'next-intl';
-import { EmptyState } from '@/components/ui/empty-state';
+import { getTranslations } from 'next-intl/server';
+import { requireRole } from '@/lib/auth';
+import { createClient } from '@/lib/supabase/server';
+import { Card } from '@/components/ui/card';
+import { Link } from '@/i18n/navigation';
+import { SwitchStudentForm } from '@/features/auth/components/ActionForms';
 
-export default function StudentPage() {
-  const t = useTranslations('student');
-  return <><h1 className="text-3xl font-bold">{t('title')}</h1><p className="my-4 text-slate-600">{t('description')}</p><EmptyState /></>;
+export default async function StudentPage({ searchParams }: { searchParams: Promise<{ sessionId?: string }> }) {
+  const user = await requireRole('student');
+  const t = await getTranslations('student');
+  const supabase = await createClient();
+  const params = await searchParams;
+  let query = supabase.from('session_participants').select('session_id').eq('auth_user_id', user.id).order('created_at', { ascending: false }).limit(1);
+  if (params.sessionId && /^[0-9a-f-]{36}$/i.test(params.sessionId)) query = query.eq('session_id', params.sessionId);
+  const { data: participants } = await query;
+  const sessionId = participants?.[0]?.session_id;
+  if (!sessionId || !user.studentId) return <Card><h1 className="text-3xl font-bold">{t('title')}</h1><p className="my-4">{t('noSession')}</p><Link href="/join" className="underline">{t('joinAnother')}</Link></Card>;
+
+  const [{ data: student }, { data: membership }, { data: session }] = await Promise.all([
+    supabase.from('students').select('code').eq('id', user.studentId).maybeSingle(),
+    supabase.from('group_members').select('group_id').eq('session_id', sessionId).eq('student_id', user.studentId).maybeSingle(),
+    supabase.from('sessions').select('lesson_title').eq('id', sessionId).maybeSingle(),
+  ]);
+  const { data: group } = membership ? await supabase.from('groups').select('name').eq('id', membership.group_id).maybeSingle() : { data: null };
+  return <div className="space-y-5"><Card><h1 className="text-3xl font-bold">{t('title')}</h1><p className="mt-2 text-slate-600">{t('description')}</p>
+    <dl className="mt-6 grid gap-4 sm:grid-cols-3"><div className="rounded-xl bg-slate-50 p-4"><dt className="font-semibold">{t('code')}</dt><dd className="mt-2 text-2xl font-bold" dir="ltr">{student?.code ?? '—'}</dd></div><div className="rounded-xl bg-slate-50 p-4"><dt className="font-semibold">{t('group')}</dt><dd className="mt-2 text-2xl font-bold">{group?.name ?? '—'}</dd></div><div className="rounded-xl bg-slate-50 p-4"><dt className="font-semibold">{t('session')}</dt><dd className="mt-2 text-xl font-bold">{session?.lesson_title ?? '—'}</dd></div></dl></Card>
+    <SwitchStudentForm sessionId={sessionId} /></div>;
 }

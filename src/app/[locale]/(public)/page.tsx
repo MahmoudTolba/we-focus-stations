@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { Link } from '@/i18n/navigation';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
@@ -14,7 +13,7 @@ export default function HomePage() {
         <Badge>{t('eyebrow')}</Badge>
         <h1 className="mt-6 text-5xl font-extrabold tracking-tight text-slate-950 sm:text-6xl">{t('title')}</h1>
         <p className="mt-6 max-w-xl text-xl leading-9 text-slate-700">{t('description')}</p>
-        <Link href="/login" className="mt-8 inline-flex"><Button>{t('loginCta')}</Button></Link>
+        <div className="mt-8 flex flex-wrap gap-3"><Link href="/login" className="inline-flex min-h-12 items-center rounded-xl bg-teal-800 px-5 py-3 font-semibold text-white">{t('loginCta')}</Link><Link href="/join" className="inline-flex min-h-12 items-center rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold">{t('studentJoin')}</Link></div>
       </div>
       <Card className="space-y-4">
         <h2 className="text-xl font-bold">{t('stations')}</h2>

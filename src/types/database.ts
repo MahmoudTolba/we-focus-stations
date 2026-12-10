@@ -1,87 +1,2139 @@
-// Generated from the local Supabase schema shape. Regenerate with `npm run db:types`.
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
-
-type Table<Row extends Record<string, unknown>> = {
-  Row: Row;
-  Insert: Partial<Row>;
-  Update: Partial<Row>;
-  Relationships: [];
-};
-type Id = { id: string };
-type Timestamps = { created_at: string; updated_at?: string };
-
-type Rows = {
-  profiles: Id & Timestamps & { role: Database['public']['Enums']['app_role']; full_name: string; locale: string; student_id: string | null };
-  classes: Id & { name: string; academic_year: string | null; created_at: string };
-  class_assignments: { profile_id: string; class_id: string; role: Database['public']['Enums']['app_role']; assigned_by: string | null; created_at: string };
-  students: Id & { class_id: string; code: string; display_name: string; created_at: string };
-  sessions: Id & Timestamps & { class_id: string; teacher_id: string; lesson_title: string; session_date: string; start_time: string; end_time: string; measurement_type: Database['public']['Enums']['measurement_type']; mode: Database['public']['Enums']['session_mode']; status: Database['public']['Enums']['session_status']; approved_at: string | null; approved_by: string | null };
-  session_templates: Id & Timestamps & { class_id: string | null; created_by: string; name: string; lesson_title: string; configuration: Json };
-  join_codes: Id & { session_id: string; code: string; expires_at: string; created_by: string; created_at: string };
-  session_participants: Id & { session_id: string; student_id: string; auth_user_id: string | null; joined_at: string | null; created_at: string };
-  stations: { code: Database['public']['Enums']['station_code']; display_order: number; created_at: string };
-  groups: Id & { session_id: string; name: string; display_order: number; created_at: string };
-  group_members: { session_id: string; group_id: string; student_id: string; assigned_at: string };
-  rotations: Id & { session_id: string; group_id: string; round: number; station: Database['public']['Enums']['station_code']; created_at: string };
-  assessments: Id & { session_id: string; kind: Database['public']['Enums']['assessment_kind']; total_points: number; is_closed: boolean; version: number; created_by: string; created_at: string };
-  session_state: { session_id: string; phase: Database['public']['Enums']['session_phase']; round: number | null; active_assessment_id: string | null; phase_started_at: string | null; paused_at: string | null; paused_ms_total: number; phase_durations: Json; updated_by: string; updated_at: string };
-  timer_events: Id & { session_id: string; action: string; payload: Json; actor: string; created_at: string };
-  activities: Id & Timestamps & { session_id: string; station: Database['public']['Enums']['station_code']; title: string; instructions: string; duration_min: number; external_url: string | null; kahoot_url: string | null; created_by: string };
-  activity_files: Id & { session_id: string; activity_id: string; bucket_id: string; storage_path: string; content_type: string; uploaded_by: string; created_at: string };
-  questions: Id & { activity_id: string | null; assessment_id: string | null; type: Database['public']['Enums']['question_type']; body: string; options: Json | null; correct_answer: Json | null; feedback: string | null; points: number; display_order: number; created_at: string };
-  attendance: Id & Timestamps & { session_id: string; student_id: string; status: Database['public']['Enums']['attendance_status']; recorded_by: string };
-  submissions: Id & Timestamps & { session_id: string; assessment_id: string; student_id: string; answers: Json; client_request_id: string; source: Database['public']['Enums']['submission_source']; submitted_at: string; status: Database['public']['Enums']['submission_status'] };
-  scores: Id & Timestamps & { session_id: string; assessment_id: string; student_id: string; score: number; source: Database['public']['Enums']['submission_source']; graded_by: string };
-  individual_task_completion: Id & Timestamps & { session_id: string; student_id: string; completed: boolean; on_time: boolean; recorded_by: string };
-  observation_slots: Id & { session_id: string; slot_time: string; created_at: string };
-  observations: Id & Timestamps & { session_id: string; slot_id: string; student_id: string; value: Database['public']['Enums']['observation_value']; observer_id: string };
-  redirections: Id & { session_id: string; at_time: string; student_id: string | null; is_group: boolean; station: Database['public']['Enums']['station_code'] | null; reason: string; observer_id: string; excluded_type: Database['public']['Enums']['redirection_excluded_type'] | null; in_window: boolean; created_at: string };
-  qualitative_notes: Id & Timestamps & { session_id: string; student_id: string | null; axis: Database['public']['Enums']['qualitative_axis']; station: Database['public']['Enums']['station_code'] | null; observed: string; interpretation: string; author_id: string };
-  evidence: Id & { session_id: string; student_id: string | null; bucket_id: string; storage_path: string; kind: Database['public']['Enums']['evidence_kind']; no_improvement: boolean; suggested_changes: string | null; author_id: string; created_at: string };
-  targets: Id & Timestamps & { kpi: Database['public']['Enums']['kpi_code']; value: number; is_reference: boolean; approved_by: string | null };
-  approvals: Id & { session_id: string; decision: Database['public']['Enums']['approval_decision']; reviewer_id: string; note: string | null; created_at: string };
-  audit_log: { id: number; table_name: string; row_id: string; session_id: string | null; old: Json | null; new: Json | null; reason: string; actor: string; created_at: string };
-};
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
-  public: {
-    Tables: { [K in keyof Rows]: Table<Rows[K]> };
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
     Views: {
-      v_kpi_completion: { Row: { session_id: string; numerator: number; denominator: number; value: number | null }; Relationships: [] };
-      v_kpi_test_average: { Row: { session_id: string; assessment_id: string; numerator: number; denominator: number; value: number | null }; Relationships: [] };
-      v_kpi_on_task: { Row: { session_id: string; numerator: number; denominator: number; value: number | null }; Relationships: [] };
-      v_kpi_redirections: { Row: { session_id: string; numerator: number; denominator: number; value: number }; Relationships: [] };
-    };
+      [_ in never]: never
+    }
     Functions: {
-      current_role: { Args: Record<PropertyKey, never>; Returns: Database['public']['Enums']['app_role'] | null };
-      current_student_id: { Args: Record<PropertyKey, never>; Returns: string | null };
-      is_assigned_to_class: { Args: { p_class_id: string }; Returns: boolean };
-      is_assigned_to_session: { Args: { p_session_id: string }; Returns: boolean };
-      is_current_student_activity: { Args: { p_activity_id: string }; Returns: boolean };
-      is_session_participant: { Args: { p_session_id: string }; Returns: boolean };
-      is_session_teacher: { Args: { p_session_id: string }; Returns: boolean };
-      join_session: { Args: { p_join_code: string; p_student_code: string }; Returns: Rows['session_participants'] };
-      get_current_student_questions: { Args: { p_session_id: string }; Returns: { question_id: string; question_type: Database['public']['Enums']['question_type']; body: string; options: Json | null; correct_answer: Json | null; feedback: string | null; points: number }[] };
-    };
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
     Enums: {
-      app_role: 'admin' | 'teacher' | 'observer' | 'supervisor' | 'student';
-      measurement_type: 'pre' | 'during' | 'post';
-      session_mode: 'stations' | 'traditional';
-      session_status: 'draft' | 'ready' | 'running' | 'finished';
-      station_code: 'digital' | 'movement' | 'writing';
-      session_phase: 'setup' | 'station' | 'transition' | 'exit' | 'assessment' | 'feedback' | 'finished';
-      question_type: 'mcq' | 'true_false' | 'open';
-      assessment_kind: 'practice' | 'pre' | 'post' | 'individual_task';
-      attendance_status: 'present' | 'absent';
-      submission_source: 'online' | 'paper' | 'kahoot_manual' | 'import';
-      submission_status: 'submitted' | 'graded' | 'invalidated';
-      observation_value: 'on_task' | 'off_task' | 'unavailable';
-      redirection_excluded_type: 'content_explanation' | 'transition_signal';
-      qualitative_axis: 'focus' | 'participation' | 'transition' | 'completion';
-      evidence_kind: 'student_work' | 'exit_ticket' | 'observation_record';
-      kpi_code: 'kpi1_completion' | 'kpi2_test_average' | 'kpi3_on_task' | 'kpi4_redirections';
-      approval_decision: 'approved' | 'rejected';
-    };
-    CompositeTypes: Record<string, never>;
-  };
-};
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  public: {
+    Tables: {
+      activities: {
+        Row: {
+          created_at: string
+          created_by: string
+          duration_min: number
+          external_url: string | null
+          id: string
+          instructions: string
+          kahoot_url: string | null
+          session_id: string
+          station: Database["public"]["Enums"]["station_code"]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          duration_min: number
+          external_url?: string | null
+          id?: string
+          instructions: string
+          kahoot_url?: string | null
+          session_id: string
+          station: Database["public"]["Enums"]["station_code"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          duration_min?: number
+          external_url?: string | null
+          id?: string
+          instructions?: string
+          kahoot_url?: string | null
+          session_id?: string
+          station?: Database["public"]["Enums"]["station_code"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activities_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "activities_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "activities_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "activities_station_fkey"
+            columns: ["station"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      activity_files: {
+        Row: {
+          activity_id: string
+          bucket_id: string
+          content_type: string
+          created_at: string
+          id: string
+          session_id: string
+          storage_path: string
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          bucket_id?: string
+          content_type: string
+          created_at?: string
+          id?: string
+          session_id: string
+          storage_path: string
+          uploaded_by: string
+        }
+        Update: {
+          activity_id?: string
+          bucket_id?: string
+          content_type?: string
+          created_at?: string
+          id?: string
+          session_id?: string
+          storage_path?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_files_session_id_activity_id_fkey"
+            columns: ["session_id", "activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["session_id", "id"]
+          },
+          {
+            foreignKeyName: "activity_files_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      approvals: {
+        Row: {
+          created_at: string
+          decision: Database["public"]["Enums"]["approval_decision"]
+          id: string
+          note: string | null
+          reviewer_id: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decision: Database["public"]["Enums"]["approval_decision"]
+          id?: string
+          note?: string | null
+          reviewer_id: string
+          session_id: string
+        }
+        Update: {
+          created_at?: string
+          decision?: Database["public"]["Enums"]["approval_decision"]
+          id?: string
+          note?: string | null
+          reviewer_id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approvals_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "approvals_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "approvals_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "approvals_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "approvals_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+        ]
+      }
+      assessments: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          is_closed: boolean
+          kind: Database["public"]["Enums"]["assessment_kind"]
+          session_id: string
+          total_points: number
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          is_closed?: boolean
+          kind: Database["public"]["Enums"]["assessment_kind"]
+          session_id: string
+          total_points?: number
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_closed?: boolean
+          kind?: Database["public"]["Enums"]["assessment_kind"]
+          session_id?: string
+          total_points?: number
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "assessments_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "assessments_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+        ]
+      }
+      attendance: {
+        Row: {
+          created_at: string
+          id: string
+          recorded_by: string
+          session_id: string
+          status: Database["public"]["Enums"]["attendance_status"]
+          student_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          recorded_by: string
+          session_id: string
+          status: Database["public"]["Enums"]["attendance_status"]
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          recorded_by?: string
+          session_id?: string
+          status?: Database["public"]["Enums"]["attendance_status"]
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_session_id_student_id_fkey"
+            columns: ["session_id", "student_id"]
+            isOneToOne: true
+            referencedRelation: "session_participants"
+            referencedColumns: ["session_id", "student_id"]
+          },
+        ]
+      }
+      audit_log: {
+        Row: {
+          actor: string
+          created_at: string
+          id: number
+          new: Json | null
+          old: Json | null
+          reason: string
+          row_id: string
+          session_id: string | null
+          table_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor: string
+          created_at?: string
+          id?: never
+          new?: Json | null
+          old?: Json | null
+          reason: string
+          row_id: string
+          session_id?: string | null
+          table_name: string
+        }
+        Update: {
+          actor?: string
+          created_at?: string
+          id?: never
+          new?: Json | null
+          old?: Json | null
+          reason?: string
+          row_id?: string
+          session_id?: string | null
+          table_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_actor_fkey"
+            columns: ["actor"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_log_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_log_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "audit_log_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "audit_log_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+        ]
+      }
+      class_assignments: {
+        Row: {
+          assigned_by: string | null
+          class_id: string
+          created_at: string
+          profile_id: string
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_by?: string | null
+          class_id: string
+          created_at?: string
+          profile_id: string
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Update: {
+          assigned_by?: string | null
+          class_id?: string
+          created_at?: string
+          profile_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_assignments_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_assignments_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_assignments_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      classes: {
+        Row: {
+          academic_year: string | null
+          created_at: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          academic_year?: string | null
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          academic_year?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      evidence: {
+        Row: {
+          author_id: string
+          bucket_id: string
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["evidence_kind"]
+          no_improvement: boolean
+          session_id: string
+          storage_path: string
+          student_id: string | null
+          suggested_changes: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          bucket_id?: string
+          created_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["evidence_kind"]
+          no_improvement?: boolean
+          session_id: string
+          storage_path: string
+          student_id?: string | null
+          suggested_changes?: string | null
+        }
+        Update: {
+          author_id?: string
+          bucket_id?: string
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["evidence_kind"]
+          no_improvement?: boolean
+          session_id?: string
+          storage_path?: string
+          student_id?: string | null
+          suggested_changes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evidence_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evidence_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evidence_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "evidence_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "evidence_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "evidence_session_id_student_id_fkey"
+            columns: ["session_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "session_participants"
+            referencedColumns: ["session_id", "student_id"]
+          },
+        ]
+      }
+      group_members: {
+        Row: {
+          assigned_at: string
+          group_id: string
+          session_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_at?: string
+          group_id: string
+          session_id: string
+          student_id: string
+        }
+        Update: {
+          assigned_at?: string
+          group_id?: string
+          session_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_members_session_id_group_id_fkey"
+            columns: ["session_id", "group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["session_id", "id"]
+          },
+          {
+            foreignKeyName: "group_members_session_id_student_id_fkey"
+            columns: ["session_id", "student_id"]
+            isOneToOne: true
+            referencedRelation: "session_participants"
+            referencedColumns: ["session_id", "student_id"]
+          },
+          {
+            foreignKeyName: "group_members_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      groups: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          name: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_order: number
+          id?: string
+          name: string
+          session_id: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          name?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "groups_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "groups_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "groups_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "groups_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+        ]
+      }
+      individual_task_completion: {
+        Row: {
+          completed: boolean
+          created_at: string
+          id: string
+          on_time: boolean
+          recorded_by: string
+          session_id: string
+          student_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          on_time?: boolean
+          recorded_by: string
+          session_id: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          on_time?: boolean
+          recorded_by?: string
+          session_id?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "individual_task_completion_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "individual_task_completion_session_id_student_id_fkey"
+            columns: ["session_id", "student_id"]
+            isOneToOne: true
+            referencedRelation: "session_participants"
+            referencedColumns: ["session_id", "student_id"]
+          },
+        ]
+      }
+      join_codes: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          session_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "join_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "join_codes_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "join_codes_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "join_codes_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "join_codes_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+        ]
+      }
+      observation_slots: {
+        Row: {
+          created_at: string
+          id: string
+          session_id: string
+          slot_time: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          session_id: string
+          slot_time: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          session_id?: string
+          slot_time?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "observation_slots_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "observation_slots_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "observation_slots_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "observation_slots_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+        ]
+      }
+      observations: {
+        Row: {
+          created_at: string
+          id: string
+          observer_id: string
+          session_id: string
+          slot_id: string
+          student_id: string
+          updated_at: string
+          value: Database["public"]["Enums"]["observation_value"]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          observer_id: string
+          session_id: string
+          slot_id: string
+          student_id: string
+          updated_at?: string
+          value: Database["public"]["Enums"]["observation_value"]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          observer_id?: string
+          session_id?: string
+          slot_id?: string
+          student_id?: string
+          updated_at?: string
+          value?: Database["public"]["Enums"]["observation_value"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "observations_observer_id_fkey"
+            columns: ["observer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "observations_session_id_slot_id_fkey"
+            columns: ["session_id", "slot_id"]
+            isOneToOne: false
+            referencedRelation: "observation_slots"
+            referencedColumns: ["session_id", "id"]
+          },
+          {
+            foreignKeyName: "observations_session_id_student_id_fkey"
+            columns: ["session_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "session_participants"
+            referencedColumns: ["session_id", "student_id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          full_name: string
+          id: string
+          locale: string
+          role: Database["public"]["Enums"]["app_role"]
+          student_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          full_name: string
+          id: string
+          locale?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          student_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string
+          id?: string
+          locale?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          student_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qualitative_notes: {
+        Row: {
+          author_id: string
+          axis: Database["public"]["Enums"]["qualitative_axis"]
+          created_at: string
+          id: string
+          interpretation: string
+          observed: string
+          session_id: string
+          station: Database["public"]["Enums"]["station_code"] | null
+          student_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          axis: Database["public"]["Enums"]["qualitative_axis"]
+          created_at?: string
+          id?: string
+          interpretation: string
+          observed: string
+          session_id: string
+          station?: Database["public"]["Enums"]["station_code"] | null
+          student_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          axis?: Database["public"]["Enums"]["qualitative_axis"]
+          created_at?: string
+          id?: string
+          interpretation?: string
+          observed?: string
+          session_id?: string
+          station?: Database["public"]["Enums"]["station_code"] | null
+          student_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qualitative_notes_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qualitative_notes_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qualitative_notes_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "qualitative_notes_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "qualitative_notes_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "qualitative_notes_session_id_student_id_fkey"
+            columns: ["session_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "session_participants"
+            referencedColumns: ["session_id", "student_id"]
+          },
+          {
+            foreignKeyName: "qualitative_notes_station_fkey"
+            columns: ["station"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      questions: {
+        Row: {
+          activity_id: string | null
+          assessment_id: string | null
+          body: string
+          correct_answer: Json | null
+          created_at: string
+          display_order: number
+          feedback: string | null
+          id: string
+          options: Json | null
+          points: number
+          type: Database["public"]["Enums"]["question_type"]
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id?: string | null
+          assessment_id?: string | null
+          body: string
+          correct_answer?: Json | null
+          created_at?: string
+          display_order?: number
+          feedback?: string | null
+          id?: string
+          options?: Json | null
+          points?: number
+          type: Database["public"]["Enums"]["question_type"]
+        }
+        Update: {
+          activity_id?: string | null
+          assessment_id?: string | null
+          body?: string
+          correct_answer?: Json | null
+          created_at?: string
+          display_order?: number
+          feedback?: string | null
+          id?: string
+          options?: Json | null
+          points?: number
+          type?: Database["public"]["Enums"]["question_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "questions_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "questions_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "questions_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_test_average"
+            referencedColumns: ["assessment_id"]
+          },
+        ]
+      }
+      redirections: {
+        Row: {
+          at_time: string
+          created_at: string
+          excluded_type:
+            | Database["public"]["Enums"]["redirection_excluded_type"]
+            | null
+          id: string
+          in_window: boolean | null
+          is_group: boolean
+          observer_id: string
+          reason: string
+          session_id: string
+          station: Database["public"]["Enums"]["station_code"] | null
+          student_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          at_time: string
+          created_at?: string
+          excluded_type?:
+            | Database["public"]["Enums"]["redirection_excluded_type"]
+            | null
+          id?: string
+          in_window?: never
+          is_group?: boolean
+          observer_id: string
+          reason: string
+          session_id: string
+          station?: Database["public"]["Enums"]["station_code"] | null
+          student_id?: string | null
+        }
+        Update: {
+          at_time?: string
+          created_at?: string
+          excluded_type?:
+            | Database["public"]["Enums"]["redirection_excluded_type"]
+            | null
+          id?: string
+          in_window?: never
+          is_group?: boolean
+          observer_id?: string
+          reason?: string
+          session_id?: string
+          station?: Database["public"]["Enums"]["station_code"] | null
+          student_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "redirections_observer_id_fkey"
+            columns: ["observer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "redirections_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "redirections_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "redirections_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "redirections_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "redirections_session_id_student_id_fkey"
+            columns: ["session_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "session_participants"
+            referencedColumns: ["session_id", "student_id"]
+          },
+          {
+            foreignKeyName: "redirections_station_fkey"
+            columns: ["station"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      rotations: {
+        Row: {
+          created_at: string
+          group_id: string
+          id: string
+          round: number
+          session_id: string
+          station: Database["public"]["Enums"]["station_code"]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_id: string
+          id?: string
+          round: number
+          session_id: string
+          station: Database["public"]["Enums"]["station_code"]
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          id?: string
+          round?: number
+          session_id?: string
+          station?: Database["public"]["Enums"]["station_code"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rotations_session_id_group_id_fkey"
+            columns: ["session_id", "group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["session_id", "id"]
+          },
+          {
+            foreignKeyName: "rotations_station_fkey"
+            columns: ["station"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      scores: {
+        Row: {
+          assessment_id: string
+          created_at: string
+          graded_by: string
+          id: string
+          score: number
+          session_id: string
+          source: Database["public"]["Enums"]["submission_source"]
+          student_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          created_at?: string
+          graded_by: string
+          id?: string
+          score: number
+          session_id: string
+          source: Database["public"]["Enums"]["submission_source"]
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          assessment_id?: string
+          created_at?: string
+          graded_by?: string
+          id?: string
+          score?: number
+          session_id?: string
+          source?: Database["public"]["Enums"]["submission_source"]
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scores_graded_by_fkey"
+            columns: ["graded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scores_session_id_assessment_id_fkey"
+            columns: ["session_id", "assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["session_id", "id"]
+          },
+          {
+            foreignKeyName: "scores_session_id_assessment_id_fkey"
+            columns: ["session_id", "assessment_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_test_average"
+            referencedColumns: ["session_id", "assessment_id"]
+          },
+          {
+            foreignKeyName: "scores_session_id_student_id_fkey"
+            columns: ["session_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "session_participants"
+            referencedColumns: ["session_id", "student_id"]
+          },
+        ]
+      }
+      session_participants: {
+        Row: {
+          auth_user_id: string | null
+          created_at: string
+          id: string
+          joined_at: string | null
+          session_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth_user_id?: string | null
+          created_at?: string
+          id?: string
+          joined_at?: string | null
+          session_id: string
+          student_id: string
+        }
+        Update: {
+          auth_user_id?: string | null
+          created_at?: string
+          id?: string
+          joined_at?: string | null
+          session_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_participants_auth_user_id_fkey"
+            columns: ["auth_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_participants_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_participants_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "session_participants_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "session_participants_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "session_participants_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_state: {
+        Row: {
+          active_assessment_id: string | null
+          paused_at: string | null
+          paused_ms_total: number
+          phase: Database["public"]["Enums"]["session_phase"]
+          phase_durations: NonNullable<Json>
+          phase_started_at: string | null
+          round: number | null
+          session_id: string
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_assessment_id?: string | null
+          paused_at?: string | null
+          paused_ms_total?: number
+          phase?: Database["public"]["Enums"]["session_phase"]
+          phase_durations?: NonNullable<Json>
+          phase_started_at?: string | null
+          round?: number | null
+          session_id: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          active_assessment_id?: string | null
+          paused_at?: string | null
+          paused_ms_total?: number
+          phase?: Database["public"]["Enums"]["session_phase"]
+          phase_durations?: NonNullable<Json>
+          phase_started_at?: string | null
+          round?: number | null
+          session_id?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_state_session_id_active_assessment_id_fkey"
+            columns: ["session_id", "active_assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["session_id", "id"]
+          },
+          {
+            foreignKeyName: "session_state_session_id_active_assessment_id_fkey"
+            columns: ["session_id", "active_assessment_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_test_average"
+            referencedColumns: ["session_id", "assessment_id"]
+          },
+          {
+            foreignKeyName: "session_state_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_state_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "session_state_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "session_state_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "session_state_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_templates: {
+        Row: {
+          class_id: string | null
+          configuration: NonNullable<Json>
+          created_at: string
+          created_by: string
+          id: string
+          lesson_title: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_id?: string | null
+          configuration?: NonNullable<Json>
+          created_at?: string
+          created_by: string
+          id?: string
+          lesson_title: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          class_id?: string | null
+          configuration?: NonNullable<Json>
+          created_at?: string
+          created_by?: string
+          id?: string
+          lesson_title?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_templates_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sessions: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          class_id: string
+          created_at: string
+          end_time: string
+          id: string
+          lesson_title: string
+          measurement_type: Database["public"]["Enums"]["measurement_type"]
+          mode: Database["public"]["Enums"]["session_mode"]
+          session_date: string
+          start_time: string
+          status: Database["public"]["Enums"]["session_status"]
+          teacher_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          class_id: string
+          created_at?: string
+          end_time: string
+          id?: string
+          lesson_title: string
+          measurement_type: Database["public"]["Enums"]["measurement_type"]
+          mode?: Database["public"]["Enums"]["session_mode"]
+          session_date: string
+          start_time: string
+          status?: Database["public"]["Enums"]["session_status"]
+          teacher_id: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          class_id?: string
+          created_at?: string
+          end_time?: string
+          id?: string
+          lesson_title?: string
+          measurement_type?: Database["public"]["Enums"]["measurement_type"]
+          mode?: Database["public"]["Enums"]["session_mode"]
+          session_date?: string
+          start_time?: string
+          status?: Database["public"]["Enums"]["session_status"]
+          teacher_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sessions_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stations: {
+        Row: {
+          code: Database["public"]["Enums"]["station_code"]
+          created_at: string
+          display_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: Database["public"]["Enums"]["station_code"]
+          created_at?: string
+          display_order: number
+        }
+        Update: {
+          code?: Database["public"]["Enums"]["station_code"]
+          created_at?: string
+          display_order?: number
+        }
+        Relationships: []
+      }
+      students: {
+        Row: {
+          class_id: string
+          code: string
+          created_at: string
+          display_name: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          code: string
+          created_at?: string
+          display_name: string
+          id?: string
+        }
+        Update: {
+          class_id?: string
+          code?: string
+          created_at?: string
+          display_name?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "students_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      submissions: {
+        Row: {
+          answers: NonNullable<Json>
+          assessment_id: string
+          client_request_id: string
+          created_at: string
+          id: string
+          session_id: string
+          source: Database["public"]["Enums"]["submission_source"]
+          status: Database["public"]["Enums"]["submission_status"]
+          student_id: string
+          submitted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          assessment_id: string
+          client_request_id: string
+          created_at?: string
+          id?: string
+          session_id: string
+          source: Database["public"]["Enums"]["submission_source"]
+          status?: Database["public"]["Enums"]["submission_status"]
+          student_id: string
+          submitted_at?: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          assessment_id?: string
+          client_request_id?: string
+          created_at?: string
+          id?: string
+          session_id?: string
+          source?: Database["public"]["Enums"]["submission_source"]
+          status?: Database["public"]["Enums"]["submission_status"]
+          student_id?: string
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submissions_session_id_assessment_id_fkey"
+            columns: ["session_id", "assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["session_id", "id"]
+          },
+          {
+            foreignKeyName: "submissions_session_id_assessment_id_fkey"
+            columns: ["session_id", "assessment_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_test_average"
+            referencedColumns: ["session_id", "assessment_id"]
+          },
+          {
+            foreignKeyName: "submissions_session_id_student_id_fkey"
+            columns: ["session_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "session_participants"
+            referencedColumns: ["session_id", "student_id"]
+          },
+        ]
+      }
+      targets: {
+        Row: {
+          approved_by: string | null
+          created_at: string
+          id: string
+          is_reference: boolean
+          kpi: Database["public"]["Enums"]["kpi_code"]
+          updated_at: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          is_reference?: boolean
+          kpi: Database["public"]["Enums"]["kpi_code"]
+          updated_at?: string
+          value: number
+        }
+        Update: {
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          is_reference?: boolean
+          kpi?: Database["public"]["Enums"]["kpi_code"]
+          updated_at?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "targets_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      timer_events: {
+        Row: {
+          action: string
+          actor: string
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor: string
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          session_id: string
+        }
+        Update: {
+          action?: string
+          actor?: string
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timer_events_actor_fkey"
+            columns: ["actor"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timer_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timer_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "timer_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "timer_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      v_kpi_completion: {
+        Row: {
+          denominator: number | null
+          numerator: number | null
+          session_id: string | null
+          value: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_kpi_on_task: {
+        Row: {
+          denominator: number | null
+          numerator: number | null
+          session_id: string | null
+          value: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_kpi_redirections: {
+        Row: {
+          denominator: number | null
+          numerator: number | null
+          session_id: string | null
+          value: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_kpi_test_average: {
+        Row: {
+          assessment_id: string | null
+          denominator: number | null
+          numerator: number | null
+          session_id: string | null
+          value: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "assessments_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "assessments_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "assessments_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+        ]
+      }
+    }
+    Functions: {
+      consume_join_attempt: { Args: { p_ip_hash: string }; Returns: boolean }
+      current_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      current_student_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_current_student_questions: {
+        Args: { p_session_id: string }
+        Returns: {
+          body: string
+          correct_answer: Json
+          feedback: string
+          options: Json
+          points: number
+          question_id: string
+          question_type: Database["public"]["Enums"]["question_type"]
+        }[]
+      }
+      is_assigned_to_class: { Args: { p_class_id: string }; Returns: boolean }
+      is_assigned_to_session: {
+        Args: { p_session_id: string }
+        Returns: boolean
+      }
+      is_current_student_activity: {
+        Args: { p_activity_id: string }
+        Returns: boolean
+      }
+      is_session_participant: {
+        Args: { p_session_id: string }
+        Returns: boolean
+      }
+      is_session_teacher: { Args: { p_session_id: string }; Returns: boolean }
+      join_session: {
+        Args: { p_join_code: string; p_student_code: string }
+        Returns: {
+          auth_user_id: string | null
+          created_at: string
+          id: string
+          joined_at: string | null
+          session_id: string
+          student_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "session_participants"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      switch_session_student: {
+        Args: {
+          p_auth_user_id: string
+          p_session_id: string
+          p_student_code: string
+        }
+        Returns: {
+          auth_user_id: string | null
+          created_at: string
+          id: string
+          joined_at: string | null
+          session_id: string
+          student_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "session_participants"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+    }
+    Enums: {
+      app_role: "admin" | "teacher" | "observer" | "supervisor" | "student"
+      approval_decision: "approved" | "rejected"
+      assessment_kind: "practice" | "pre" | "post" | "individual_task"
+      attendance_status: "present" | "absent"
+      evidence_kind: "student_work" | "exit_ticket" | "observation_record"
+      kpi_code:
+        | "kpi1_completion"
+        | "kpi2_test_average"
+        | "kpi3_on_task"
+        | "kpi4_redirections"
+      measurement_type: "pre" | "during" | "post"
+      observation_value: "on_task" | "off_task" | "unavailable"
+      qualitative_axis: "focus" | "participation" | "transition" | "completion"
+      question_type: "mcq" | "true_false" | "open"
+      redirection_excluded_type: "content_explanation" | "transition_signal"
+      session_mode: "stations" | "traditional"
+      session_phase:
+        | "setup"
+        | "station"
+        | "transition"
+        | "exit"
+        | "assessment"
+        | "feedback"
+        | "finished"
+      session_status: "draft" | "ready" | "running" | "finished"
+      station_code: "digital" | "movement" | "writing"
+      submission_source: "online" | "paper" | "kahoot_manual" | "import"
+      submission_status: "submitted" | "graded" | "invalidated"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {
+      app_role: ["admin", "teacher", "observer", "supervisor", "student"],
+      approval_decision: ["approved", "rejected"],
+      assessment_kind: ["practice", "pre", "post", "individual_task"],
+      attendance_status: ["present", "absent"],
+      evidence_kind: ["student_work", "exit_ticket", "observation_record"],
+      kpi_code: [
+        "kpi1_completion",
+        "kpi2_test_average",
+        "kpi3_on_task",
+        "kpi4_redirections",
+      ],
+      measurement_type: ["pre", "during", "post"],
+      observation_value: ["on_task", "off_task", "unavailable"],
+      qualitative_axis: ["focus", "participation", "transition", "completion"],
+      question_type: ["mcq", "true_false", "open"],
+      redirection_excluded_type: ["content_explanation", "transition_signal"],
+      session_mode: ["stations", "traditional"],
+      session_phase: [
+        "setup",
+        "station",
+        "transition",
+        "exit",
+        "assessment",
+        "feedback",
+        "finished",
+      ],
+      session_status: ["draft", "ready", "running", "finished"],
+      station_code: ["digital", "movement", "writing"],
+      submission_source: ["online", "paper", "kahoot_manual", "import"],
+      submission_status: ["submitted", "graded", "invalidated"],
+    },
+  },
+} as const
