@@ -346,11 +346,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "attendance_session_id_student_id_fkey"
-            columns: ["session_id", "student_id"]
-            isOneToOne: true
-            referencedRelation: "session_participants"
-            referencedColumns: ["session_id", "student_id"]
+            foreignKeyName: "attendance_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "attendance_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "attendance_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "attendance_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -606,13 +634,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "groups"
             referencedColumns: ["session_id", "id"]
-          },
-          {
-            foreignKeyName: "group_members_session_id_student_id_fkey"
-            columns: ["session_id", "student_id"]
-            isOneToOne: true
-            referencedRelation: "session_participants"
-            referencedColumns: ["session_id", "student_id"]
           },
           {
             foreignKeyName: "group_members_student_id_fkey"
@@ -1923,6 +1944,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_session_groups: {
+        Args: { p_groups: Json; p_session_id: string }
+        Returns: undefined
+      }
       switch_session_student: {
         Args: {
           p_auth_user_id: string
@@ -1943,6 +1968,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      transition_session_timer: {
+        Args: {
+          p_action: string
+          p_reason?: string
+          p_session_id: string
+          p_station_minutes?: number
+        }
+        Returns: Json
       }
     }
     Enums: {

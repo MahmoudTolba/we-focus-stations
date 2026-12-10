@@ -1,10 +1,18 @@
 import { notFound } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
-import { requireSessionTeacher } from '@/lib/auth';
+import { requireRole } from '@/lib/auth';
+import { createClient } from '@/lib/supabase/server';
+import { SessionDisplayBoard } from '@/features/lessons/components/session-display-board';
+
 export default async function SessionDisplayPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(sessionId)) notFound();
-  const { session } = await requireSessionTeacher(sessionId);
-  const t = await getTranslations('display');
-  return <main className="grid min-h-screen place-items-center p-8 text-center"><div><p className="mb-6 text-2xl">{session.lesson_title}</p><h1 className="text-5xl font-bold">{t('title')}</h1><p className="mt-4">{t('round')}: — · {t('timer')}: —</p></div></main>;
+  const teacher = await requireRole('teacher'); const supabase = await createClient();
+  const { data: session } = await supabase.from('sessions').select('id,teacher_id,lesson_title,mode').eq('id', sessionId).eq('teacher_id', teacher.id).maybeSingle();
+  if (!session) notFound();
+  const [{ data: state }, { data: groups }, { data: rotations }] = await Promise.all([
+    supabase.from('session_state').select('*').eq('session_id', sessionId).maybeSingle(),
+    supabase.from('groups').select('id,name,display_order').eq('session_id', sessionId).order('display_order'),
+    supabase.from('rotations').select('*').eq('session_id', sessionId).order('round'),
+  ]);
+  return <SessionDisplayBoard sessionId={sessionId} title={session.lesson_title} mode={session.mode} initialState={state} initialRotations={rotations ?? []} groups={groups ?? []} />;
 }

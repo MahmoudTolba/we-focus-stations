@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRouter } from '@/i18n/navigation';
+import { useRouter as useLocaleRouter } from '@/i18n/navigation';
+import { useRouter } from 'next/navigation';
 import { Button, Input, Select } from '@/components/ui';
 import { useToast } from '@/components/ui/toast';
 import { assignUserToClassAction, changePasswordAction, createStaffAction, generateJoinCodeAction, updateStaffAction } from '../actions';
@@ -21,14 +22,18 @@ export function CreateStaffForm() {
   const t = useTranslations('admin'); const locale = useLocale(); const errorMessage = useActionError('admin');
   const roleT = useTranslations('roles');
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const { showToast } = useToast();
+  const router = useRouter();
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setError(''); setBusy(true);
-    const form = new FormData(event.currentTarget);
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    setError(''); setBusy(true);
+    const form = new FormData(formElement);
     const result = await createStaffAction({ locale, email: form.get('email'), temporaryPassword: form.get('temporaryPassword'), fullName: form.get('fullName'), role: form.get('role'), accountLocale: form.get('accountLocale') });
     setBusy(false);
     if (!result.ok) { setError(errorMessage(result.error.code)); showToast('error'); return; }
-    event.currentTarget.reset(); showToast('success', t('created'));
-    window.location.reload();
+    formElement.reset();
+    showToast('success', t('created'));
+    router.refresh();
   }
   return <form onSubmit={submit} className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
     <h2 className="text-xl font-bold sm:col-span-2">{t('createStaff')}</h2>
@@ -46,13 +51,14 @@ export function StaffManagement({ users, classes }: { users: ProfileItem[]; clas
   const t = useTranslations('admin'); const locale = useLocale(); const errorMessage = useActionError('admin');
   const roleT = useTranslations('roles');
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const { showToast } = useToast();
+  const router = useRouter();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('');
     const form = new FormData(event.currentTarget);
     const result = await updateStaffAction({ locale, userId: form.get('userId'), fullName: form.get('fullName'), role: form.get('role'), accountLocale: form.get('accountLocale') });
     setBusy(false);
     if (!result.ok) { setError(errorMessage(result.error.code)); showToast('error'); return; }
-    showToast('success', t('updated')); window.location.reload();
+    showToast('success', t('updated')); router.refresh();
   }
   async function assign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('');
@@ -89,12 +95,14 @@ export function ChangePasswordForm() {
   const t = useTranslations('passwordChange'); const locale = useLocale(); const errorMessage = useActionError('passwordChange');
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const { showToast } = useToast();
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError('');
-    const form = new FormData(event.currentTarget);
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    setBusy(true); setError('');
+    const form = new FormData(formElement);
     const result = await changePasswordAction({ locale, password: form.get('password'), confirmPassword: form.get('confirmPassword') });
     setBusy(false);
     if (!result.ok) { setError(errorMessage(result.error.code)); showToast('error'); return; }
-    event.currentTarget.reset(); showToast('success', t('updated'));
+    formElement.reset(); showToast('success', t('updated'));
   }
   return <form onSubmit={submit} className="max-w-xl space-y-4 rounded-xl border bg-white p-5">
     <label className="block space-y-2"><span>{t('newPassword')}</span><Input name="password" type="password" autoComplete="new-password" minLength={12} required /></label>
@@ -124,7 +132,7 @@ export function GenerateJoinCodeForm({ sessionId }: { sessionId: string }) {
 
 export function SwitchStudentForm({ sessionId }: { sessionId: string }) {
   const t = useTranslations('join'); const locale = useLocale();
-  const router = useRouter();
+  const router = useLocaleRouter();
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('');

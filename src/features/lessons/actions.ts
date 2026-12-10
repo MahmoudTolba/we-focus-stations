@@ -1,1 +1,161 @@
-// Lesson mutations belong here; each action must validate, authorize, write under RLS, and return a typed result.
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { requireRole } from '@/lib/auth';
+import { createClient } from '@/lib/supabase/server';
+import { canTransition } from './planning';
+import { attendanceSchema, copyActivitiesSchema, createTemplateSchema, sessionSchema, sessionTransitionSchema } from './schemas';
+
+type Result<T> = { ok: true; data: T } | { ok: false; error: 'invalid_input' | 'permission_denied' | 'save_failed' | 'session_locked' | 'invalid_transition' | 'source_unavailable' };
+
+async function isAssignedTeacher(supabase: Awaited<ReturnType<typeof createClient>>, teacherId: string, classId: string) {
+  const { data, error } = await supabase.from('class_assignments').select('profile_id')
+    .eq('profile_id', teacherId).eq('class_id', classId).eq('role', 'teacher').maybeSingle();
+  return !error && !!data;
+}
+
+export async function createSessionAction(input: unknown): Promise<Result<{ id: string }>> {
+  const parsed = sessionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid_input' };
+  const user = await requireRole('teacher', 'admin');
+  const supabase = await createClient();
+  const teacherId = user.role === 'teacher' ? user.id : parsed.data.teacherId;
+  if (user.role === 'admin' && !await isAssignedTeacher(supabase, teacherId, parsed.data.classId)) return { ok: false, error: 'permission_denied' };
+  const { data, error } = await supabase.from('sessions').insert({
+    lesson_title: parsed.data.lessonTitle, session_date: parsed.data.sessionDate, class_id: parsed.data.classId,
+    teacher_id: teacherId, measurement_type: parsed.data.measurementType, mode: parsed.data.mode,
+    start_time: parsed.data.startTime, end_time: parsed.data.endTime, status: 'draft',
+  }).select('id').single();
+  if (error || !data) return { ok: false, error: error?.code === '42501' ? 'permission_denied' : 'save_failed' };
+  revalidatePath('/teacher'); revalidatePath('/teacher/sessions');
+  return { ok: true, data: { id: data.id } };
+}
+
+export async function updateSessionAction(input: unknown): Promise<Result<null>> {
+  const parsed = sessionSchema.extend({ id: z.uuid() }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid_input' };
+  const user = await requireRole('teacher', 'admin');
+  const supabase = await createClient();
+  const teacherId = user.role === 'teacher' ? user.id : parsed.data.teacherId;
+  if (user.role === 'admin' && !await isAssignedTeacher(supabase, teacherId, parsed.data.classId)) return { ok: false, error: 'permission_denied' };
+  const query = supabase.from('sessions').update({
+    lesson_title: parsed.data.lessonTitle, session_date: parsed.data.sessionDate, class_id: parsed.data.classId,
+    teacher_id: teacherId,
+    measurement_type: parsed.data.measurementType, mode: parsed.data.mode,
+    start_time: parsed.data.startTime, end_time: parsed.data.endTime,
+  }).eq('id', parsed.data.id).in('status', ['draft', 'ready']).is('approved_at', null);
+  const { error } = await query;
+  if (error) return { ok: false, error: error.code === '42501' ? 'session_locked' : 'save_failed' };
+  revalidatePath('/teacher/sessions'); revalidatePath(`/teacher/sessions/${parsed.data.id}`);
+  return { ok: true, data: null };
+}
+
+export async function transitionSessionAction(input: unknown): Promise<Result<{ status: 'ready' | 'running' | 'finished' }>> {
+  const parsed = sessionTransitionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid_input' };
+  const user = await requireRole('teacher', 'admin');
+  const supabase = await createClient();
+  const query = supabase.from('sessions').select('status,teacher_id,approved_at').eq('id', parsed.data.sessionId).maybeSingle();
+  const { data: current, error: readError } = await query;
+  if (readError || !current) return { ok: false, error: 'source_unavailable' };
+  if (user.role === 'teacher' && current.teacher_id !== user.id) return { ok: false, error: 'permission_denied' };
+  if (current.approved_at || !canTransition(current.status, parsed.data.status)) return { ok: false, error: current.approved_at ? 'session_locked' : 'invalid_transition' };
+  const { error } = await supabase.from('sessions').update({ status: parsed.data.status }).eq('id', parsed.data.sessionId).eq('status', current.status).is('approved_at', null);
+  if (error) return { ok: false, error: 'save_failed' };
+  revalidatePath('/teacher'); revalidatePath('/teacher/sessions'); revalidatePath(`/teacher/sessions/${parsed.data.sessionId}`);
+  return { ok: true, data: { status: parsed.data.status } };
+}
+
+export async function assignGroupsAction(input: unknown): Promise<Result<null>> {
+  const parsed = z.object({ sessionId: z.uuid(), groups: z.array(z.object({ name: z.enum(['A', 'B', 'C']), studentIds: z.array(z.uuid()) })).length(3) }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid_input' };
+  await requireRole('teacher', 'admin');
+  const supabase = await createClient();
+  const callGroupRpc = supabase.rpc as unknown as (name: 'set_session_groups', args: { p_session_id: string; p_groups: { name: 'A' | 'B' | 'C'; students: string[] }[] }) => Promise<{ error: { code: string } | null }>;
+  const { error } = await callGroupRpc('set_session_groups', { p_session_id: parsed.data.sessionId, p_groups: parsed.data.groups.map(({ name, studentIds }) => ({ name, students: studentIds })) });
+  if (error) return { ok: false, error: error.code === '42501' ? 'session_locked' : 'save_failed' };
+  revalidatePath(`/teacher/sessions/${parsed.data.sessionId}`);
+  return { ok: true, data: null };
+}
+
+export async function createSessionTemplateAction(input: unknown): Promise<Result<{ id: string }>> {
+  const parsed = createTemplateSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid_input' };
+  const user = await requireRole('teacher', 'admin');
+  const supabase = await createClient();
+  const { data: session, error: sessionError } = await supabase.from('sessions').select('id,class_id,teacher_id,lesson_title').eq('id', parsed.data.sessionId).maybeSingle();
+  if (sessionError || !session || (user.role === 'teacher' && session.teacher_id !== user.id)) return { ok: false, error: 'source_unavailable' };
+  const { data: activities, error: activityError } = await supabase.from('activities').select('station,title,instructions,duration_min,external_url,kahoot_url').eq('session_id', session.id);
+  if (activityError) return { ok: false, error: 'save_failed' };
+  const { data, error } = await supabase.from('session_templates').insert({
+    created_by: user.id, class_id: session.class_id, name: parsed.data.name, lesson_title: session.lesson_title,
+    configuration: { activities: activities ?? [] },
+  }).select('id').single();
+  if (error || !data) return { ok: false, error: 'save_failed' };
+  revalidatePath(`/teacher/sessions/${session.id}`);
+  return { ok: true, data: { id: data.id } };
+}
+
+export async function copySessionActivitiesAction(input: unknown): Promise<Result<{ copied: number }>> {
+  const parsed = copyActivitiesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid_input' };
+  const user = await requireRole('teacher', 'admin');
+  const supabase = await createClient();
+  const { data: sessions, error: sessionsError } = await supabase.from('sessions').select('id,status,approved_at,teacher_id').in('id', [parsed.data.targetSessionId, parsed.data.sourceSessionId]);
+  if (sessionsError || sessions?.length !== 2) return { ok: false, error: 'source_unavailable' };
+  const target = sessions.find((item) => item.id === parsed.data.targetSessionId)!;
+  const source = sessions.find((item) => item.id === parsed.data.sourceSessionId)!;
+  if (user.role === 'teacher' && (target.teacher_id !== user.id || source.teacher_id !== user.id)) return { ok: false, error: 'permission_denied' };
+  if (!['draft', 'ready'].includes(target.status) || target.approved_at) return { ok: false, error: 'session_locked' };
+  const { data: activities, error: activityError } = await supabase.from('activities').select('station,title,instructions,duration_min,external_url,kahoot_url').eq('session_id', source.id);
+  if (activityError) return { ok: false, error: 'source_unavailable' };
+  if (activities?.length) {
+    const { error } = await supabase.from('activities').upsert(activities.map((activity) => ({ ...activity, session_id: target.id, created_by: user.id })), { onConflict: 'session_id,station' });
+    if (error) return { ok: false, error: 'save_failed' };
+  }
+  revalidatePath(`/teacher/sessions/${target.id}`);
+  return { ok: true, data: { copied: activities?.length ?? 0 } };
+}
+
+export async function copyTemplateActivitiesAction(input: unknown): Promise<Result<{ copied: number }>> {
+  const parsed = z.object({ targetSessionId: z.uuid(), templateId: z.uuid() }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid_input' };
+  const user = await requireRole('teacher', 'admin'); const supabase = await createClient();
+  const [{ data: target }, { data: template }] = await Promise.all([
+    supabase.from('sessions').select('id,status,approved_at,teacher_id,class_id').eq('id', parsed.data.targetSessionId).maybeSingle(),
+    supabase.from('session_templates').select('id,configuration,created_by,class_id').eq('id', parsed.data.templateId).maybeSingle(),
+  ]);
+  if (!target || !template) return { ok: false, error: 'source_unavailable' };
+  if (user.role === 'teacher' && (target.teacher_id !== user.id || template.created_by !== user.id && template.class_id !== target.class_id)) return { ok: false, error: 'permission_denied' };
+  if (!['draft', 'ready'].includes(target.status) || target.approved_at) return { ok: false, error: 'session_locked' };
+  const activityListSchema = z.array(z.object({ station: z.enum(['digital','movement','writing']), title: z.string().min(1), instructions: z.string(), duration_min: z.number().int().min(1).max(60), external_url: z.string().nullable(), kahoot_url: z.string().nullable() }));
+  const configuration = z.object({ activities: activityListSchema }).safeParse(template.configuration);
+  if (!configuration.success) return { ok: false, error: 'source_unavailable' };
+  if (configuration.data.activities.length) {
+    const { error } = await supabase.from('activities').upsert(configuration.data.activities.map((activity) => ({ ...activity, session_id: target.id, created_by: user.id })), { onConflict: 'session_id,station' });
+    if (error) return { ok: false, error: 'save_failed' };
+  }
+  revalidatePath(`/teacher/sessions/${target.id}`);
+  return { ok: true, data: { copied: configuration.data.activities.length } };
+}
+
+export async function saveAttendanceAction(input: unknown): Promise<Result<{ saved: number }>> {
+  const parsed = attendanceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid_input' };
+  const user = await requireRole('teacher', 'admin'); const supabase = await createClient();
+  const ids = parsed.data.records.map((item) => item.studentId);
+  if (new Set(ids).size !== ids.length) return { ok: false, error: 'invalid_input' };
+  const { data: session, error: sessionError } = await supabase.from('sessions').select('id,teacher_id,class_id,status,approved_at').eq('id', parsed.data.sessionId).maybeSingle();
+  if (sessionError || !session) return { ok: false, error: 'source_unavailable' };
+  if (user.role === 'teacher' && session.teacher_id !== user.id) return { ok: false, error: 'permission_denied' };
+  if (session.approved_at || session.status === 'finished') return { ok: false, error: 'session_locked' };
+  const { data: students, error: studentError } = await supabase.from('students').select('id').eq('class_id', session.class_id).in('id', ids);
+  if (studentError || (students?.length ?? 0) !== ids.length) return { ok: false, error: 'invalid_input' };
+  if (parsed.data.records.length) {
+    const { error } = await supabase.from('attendance').upsert(parsed.data.records.map(({ studentId, status }) => ({ session_id: session.id, student_id: studentId, status, recorded_by: user.id })), { onConflict: 'session_id,student_id' });
+    if (error) return { ok: false, error: error.code === '23514' ? 'session_locked' : 'save_failed' };
+  }
+  revalidatePath(`/teacher/sessions/${session.id}`);
+  return { ok: true, data: { saved: parsed.data.records.length } };
+}

@@ -10,6 +10,8 @@ export default async function AdminPage() {
   await requireRole('admin');
   const t = await getTranslations('admin');
   const tn = await getTranslations('navigation');
+  const tc = await getTranslations('classes');
+  const tp = await getTranslations('planning');
   const supabase = await createClient();
   const admin = createAdminClient();
   const [{ data: profiles }, { data: classes }, { data: authUsers }] = await Promise.all([
@@ -21,6 +23,7 @@ export default async function AdminPage() {
   const users = (profiles ?? []).map((profile) => ({ ...profile, email: emailById.get(profile.id) ?? '' }));
   return <div className="space-y-6"><div><h1 className="text-3xl font-bold">{t('title')}</h1><p className="mt-2 text-slate-600">{t('description')}</p></div>
     <Link href="/change-password" className="inline-flex min-h-12 items-center rounded-lg border bg-white px-4 font-semibold">{tn('changePassword')}</Link>
+    <div className="flex flex-wrap gap-3"><Link href="/admin/classes" className="inline-flex min-h-12 items-center rounded-lg border bg-white px-4 font-semibold">{t('classes')}</Link><Link href="/admin/students" className="inline-flex min-h-12 items-center rounded-lg border bg-white px-4 font-semibold">{tc('students')}</Link><Link href="/teacher/sessions" className="inline-flex min-h-12 items-center rounded-lg border bg-white px-4 font-semibold">{tp('sessions')}</Link></div>
     <Card><CreateStaffForm /></Card><Card><StaffManagement users={users} classes={classes ?? []} /></Card>
   </div>;
 }
