@@ -1,0 +1,10 @@
+{
+  "metadata": { "title": "Focus Stations | WE South Sinai", "description": "Manage focus stations and measure their impact during lessons." },
+  "common": { "home": "Home", "login": "Log in", "language": "العربية", "saveSuccess": "Saved successfully", "saveFailure": "Could not save. Please try again.", "notAvailable": "Not available", "openMenu": "Open menu" },
+  "landing": { "eyebrow": "WE Applied Technology School, South Sinai", "title": "Focus Stations", "description": "Tools that help teachers prepare lessons, run stations, guide group transitions, and measure outcomes.", "loginCta": "Log in", "stations": "Three learning stations", "digital": "Digital", "movement": "Movement", "written": "Written" },
+  "login": { "title": "Log in", "description": "Enter your account details to continue.", "email": "Email address", "password": "Password", "submit": "Continue", "studentJoin": "Student join", "sessionCode": "Session code", "studentCode": "Student code" },
+  "ui": { "close": "Close", "emptyTitle": "No data yet", "emptyDescription": "Information will appear here when available.", "actions": "Actions" },
+  "display": { "title": "Class display", "timer": "Timer", "round": "Round" },
+  "staff": { "title": "Staff workspace", "description": "Manage lessons, groups, activities, and measurements." },
+  "student": { "title": "Student space", "description": "Join a lesson and view your assigned activity." }
+}

@@ -1,0 +1,26 @@
+import { useTranslations } from 'next-intl';
+import { LanguageSwitcher } from '@/components/language-switcher';
+import { Link } from '@/i18n/navigation';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+
+export default function HomePage() {
+  const t = useTranslations('landing');
+  return <main className="mx-auto flex min-h-screen max-w-6xl flex-col px-5 py-6 sm:px-8">
+    <header className="flex items-center justify-between gap-4"><span className="font-bold tracking-tight">WE Focus Stations</span><LanguageSwitcher /></header>
+    <section className="grid flex-1 items-center gap-10 py-16 lg:grid-cols-[1.2fr_0.8fr]">
+      <div className="max-w-2xl">
+        <Badge>{t('eyebrow')}</Badge>
+        <h1 className="mt-6 text-5xl font-extrabold tracking-tight text-slate-950 sm:text-6xl">{t('title')}</h1>
+        <p className="mt-6 max-w-xl text-xl leading-9 text-slate-700">{t('description')}</p>
+        <Link href="/login" className="mt-8 inline-flex"><Button>{t('loginCta')}</Button></Link>
+      </div>
+      <Card className="space-y-4">
+        <h2 className="text-xl font-bold">{t('stations')}</h2>
+        {[t('digital'), t('movement'), t('written')].map((station, index) => <div key={station} className="flex min-h-16 items-center gap-4 rounded-xl bg-slate-50 p-4"><span className="grid size-10 place-items-center rounded-full bg-teal-100 font-bold text-teal-900">{index + 1}</span><span className="text-lg font-semibold">{station}</span></div>)}
+      </Card>
+    </section>
+    <footer className="border-t border-slate-200 py-5 text-sm text-slate-600">WE Applied Technology School · South Sinai · HP IDEA Phase 2</footer>
+  </main>;
+}

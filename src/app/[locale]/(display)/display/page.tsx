@@ -1,0 +1,7 @@
+import { useTranslations } from 'next-intl';
+import { EmptyState } from '@/components/ui/empty-state';
+
+export default function DisplayPage() {
+  const t = useTranslations('display');
+  return <main className="mx-auto max-w-7xl p-8 sm:p-12"><h1 className="text-4xl font-bold">{t('title')}</h1><div className="my-8 grid gap-6 sm:grid-cols-2"><div><p className="text-lg">{t('round')}</p><p className="mt-2 text-6xl font-extrabold">—</p></div><div><p className="text-lg">{t('timer')}</p><p className="mt-2 text-6xl font-extrabold tabular-nums">--:--</p></div></div><div className="rounded-2xl bg-white p-4 text-slate-900"><EmptyState /></div></main>;
+}
