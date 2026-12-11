@@ -34,7 +34,7 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
     getQuickEntryData(sessionId),
     getSessionRedirections(sessionId), getSessionQualitativeNotes(sessionId), getSessionEvidence(sessionId),
   ]);
-  const rt = await getTranslations('redirections'); const nt = await getTranslations('notes'); const et = await getTranslations('evidence');
+  const rt = await getTranslations('redirections'); const nt = await getTranslations('notes'); const et = await getTranslations('evidence'); const kt = await getTranslations('kpi');
   const defaultAssessmentId = (
     (data.session.measurement_type === 'pre' ? quickEntry.assessments.find((a) => a.kind === 'pre') : undefined)
     ?? quickEntry.assessments.find((a) => a.kind === 'post')
@@ -45,7 +45,7 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
   const resultsLocked = data.session.status === 'finished' || data.session.approved_at !== null;
   const presentStudents = data.roster.filter((student) => data.attendance.some((record) => record.student_id === student.id && record.status === 'present'));
   return <div className="space-y-5">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-3xl font-bold">{data.session.lesson_title}</h1><p>{data.session.session_date} · {data.session.start_time.slice(0,5)}–{data.session.end_time.slice(0,5)}</p></div><div className="flex items-center gap-3">{!locked && <Link className="underline" href={`/teacher/sessions/${sessionId}/edit`}>{t('editSession')}</Link>}<Badge>{t(`statuses.${data.session.status}`)}</Badge></div></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-3xl font-bold">{data.session.lesson_title}</h1><p>{data.session.session_date} · {data.session.start_time.slice(0,5)}–{data.session.end_time.slice(0,5)}</p></div><div className="flex items-center gap-3">{!locked && <Link className="underline" href={`/teacher/sessions/${sessionId}/edit`}>{t('editSession')}</Link>}<Link className="underline" href={`/teacher/sessions/${sessionId}/report`}>{kt('reportLink')}</Link><Badge>{t(`statuses.${data.session.status}`)}</Badge></div></div>
     <Card><h2 className="mb-3 text-xl font-bold">{t('sessionWorkflow')}</h2><SessionActions sessionId={sessionId} status={data.session.status} approved={!!data.session.approved_at} sources={allSessions ?? []} templates={data.templates} /></Card>
     {user.role === 'teacher' && ['ready','running'].includes(data.session.status) && <section aria-label={t('joinCode')}><h2 className="mb-3 text-2xl font-bold">{t('joinCode')}</h2><GenerateJoinCodeForm sessionId={sessionId} /></section>}
     <nav className="flex flex-wrap gap-3">{['groups','activities','tests','students','alerts','notes','evidence'].map((key) => <a className="min-h-12 content-center rounded-xl border bg-white px-4" href={`#${key}`} key={key}>{t(`quick.${key}`)}</a>)}</nav>

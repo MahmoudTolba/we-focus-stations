@@ -2150,6 +2150,15 @@ export type Database = {
         Returns: undefined
       }
       consume_join_attempt: { Args: { p_ip_hash: string }; Returns: boolean }
+      correct_approved_score: {
+        Args: {
+          p_assessment_id: string
+          p_reason: string
+          p_score: number
+          p_student_id: string
+        }
+        Returns: Json
+      }
       current_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]

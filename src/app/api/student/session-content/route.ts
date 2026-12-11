@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth';
+import { logError } from '@/lib/logging';
 import { getCurrentStudentActivityContent } from '@/features/activities/queries';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,8 @@ export async function GET(request: NextRequest) {
     await requireRole('student');
     const content = await getCurrentStudentActivityContent(sessionId.data);
     return NextResponse.json(content, { headers: { 'Cache-Control': 'private, no-store' } });
-  } catch {
+  } catch (error) {
+    logError('student-session-content', error);
     return NextResponse.json({ error: 'not_available' }, { status: 401 });
   }
 }

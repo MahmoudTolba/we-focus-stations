@@ -4,3 +4,6 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: #f8fafc; color: #122033; }
 button, input, select { font: inherit; }
+/* Visible keyboard focus for native controls that do not carry the ui
+   component focus classes (e.g. raw textareas). */
+textarea:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }

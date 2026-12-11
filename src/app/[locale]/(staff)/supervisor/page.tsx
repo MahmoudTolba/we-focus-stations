@@ -1,23 +1,118 @@
 import { getTranslations } from 'next-intl/server';
 import { requireRole } from '@/lib/auth';
+import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Link } from '@/i18n/navigation';
 import { getRecentRedirections } from '@/features/redirections/queries';
 import { classifyAlert } from '@/features/redirections/classification';
 import { getRecentQualitativeNotes } from '@/features/notes/queries';
 import { getRecentEvidence } from '@/features/evidence/queries';
+import { getComparisonData } from '@/features/kpi/queries';
+import { ComparisonViewSection } from '@/features/kpi/components/comparison';
+import { filtersToSearchParams, parseDashboardFilters } from '@/features/reports/filters';
+import { getImpactTargets } from '@/features/reports/queries';
+import { ImpactCharts, type ImpactChart } from '@/features/reports/components/impact-charts';
 
-export default async function SupervisorPage() {
-  await requireRole('supervisor');
+export default async function SupervisorPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const user = await requireRole('supervisor');
   const t = await getTranslations('supervisor');
+  const kt = await getTranslations('kpi');
+  const rep = await getTranslations('reports');
   const rt = await getTranslations('redirections');
   const nt = await getTranslations('notes');
   const et = await getTranslations('evidence');
-  const [alerts, notes, evidence] = await Promise.all([
+  const filters = parseDashboardFilters(await searchParams);
+  const supabase = await createClient();
+  const { data: assignments } = await supabase.from('class_assignments').select('class_id').eq('profile_id', user.id).eq('role', 'supervisor');
+  const classIds = [...new Set((assignments ?? []).map((a) => a.class_id))];
+  const { data: classes } = classIds.length
+    ? await supabase.from('classes').select('id,name').in('id', classIds).order('name')
+    : { data: [] };
+  const selectedClassId = filters.classId && classIds.includes(filters.classId) ? filters.classId : classes?.[0]?.id ?? null;
+  const effectiveFilters = { ...filters, classId: selectedClassId };
+  const exportParams = filtersToSearchParams(effectiveFilters).toString();
+
+  let sessionsQuery = supabase.from('sessions')
+    .select('id,lesson_title,session_date,measurement_type').eq('class_id', selectedClassId ?? '').order('session_date', { ascending: false }).limit(30);
+  if (filters.from) sessionsQuery = sessionsQuery.gte('session_date', filters.from);
+  if (filters.to) sessionsQuery = sessionsQuery.lte('session_date', filters.to);
+  if (filters.measurement !== 'all') sessionsQuery = sessionsQuery.eq('measurement_type', filters.measurement);
+
+  const [{ data: sessions }, comparison, targets, alerts, notes, evidence] = await Promise.all([
+    selectedClassId ? sessionsQuery : Promise.resolve({ data: [] }),
+    selectedClassId ? getComparisonData(selectedClassId, { from: filters.from, to: filters.to }) : Promise.resolve(null),
+    getImpactTargets(),
     getRecentRedirections(), getRecentQualitativeNotes(), getRecentEvidence(),
   ]);
+
+  const targetFor = (kpi: string) => targets.find((row) => row.kpi === kpi);
+  const all = comparison?.all;
+  const charts: ImpactChart[] = all ? [
+    { key: 'kpi1_completion', title: kt('kpi1'), pre: all.pre.completion.value, post: all.post.completion.value, target: targetFor('kpi1_completion')?.value ?? null, targetIsReference: targetFor('kpi1_completion')?.isReference ?? true, max: 100 },
+    { key: 'kpi2_test_average', title: kt('kpi2'), pre: all.pre.testAverage.value, post: all.post.testAverage.value, target: targetFor('kpi2_test_average')?.value ?? null, targetIsReference: targetFor('kpi2_test_average')?.isReference ?? true, max: 10 },
+    { key: 'kpi3_on_task', title: kt('kpi3'), pre: all.pre.onTask.value, post: all.post.onTask.value, target: targetFor('kpi3_on_task')?.value ?? null, targetIsReference: targetFor('kpi3_on_task')?.isReference ?? true, max: 100 },
+    { key: 'kpi4_redirections', title: kt('kpi4'), pre: all.pre.alerts.value, post: all.post.alerts.value, target: null, targetIsReference: false },
+  ] : [];
+  const reductionText = all?.alertReduction.status === 'ok' && all.alertReduction.value != null
+    ? `${kt('reduction')}: ${all.alertReduction.value}%`
+    : `${kt('reduction')}: ${kt('notAvailableShort')}`;
+
   return <div className="space-y-5">
     <Card><h1 className="text-3xl font-bold">{t('title')}</h1><p className="mt-3">{t('description')}</p></Card>
+
+    <Card className="space-y-3">
+      <h2 className="text-xl font-bold">{rep('dashboardTitle')}</h2>
+      {!classes?.length ? <p>{kt('noAssignedClasses')}</p> : <>
+        <form method="get" className="flex flex-wrap items-end gap-2">
+          <label className="space-y-1"><span>{kt('chooseClass')}</span>
+            <Select name="classId" defaultValue={selectedClassId ?? ''} aria-label={kt('chooseClass')}>
+              {(classes ?? []).map((cls) => <option key={cls.id} value={cls.id}>{cls.name}</option>)}
+            </Select>
+          </label>
+          <label className="space-y-1"><span>{rep('fromDate')}</span><Input name="from" type="date" defaultValue={filters.from ?? ''} /></label>
+          <label className="space-y-1"><span>{rep('toDate')}</span><Input name="to" type="date" defaultValue={filters.to ?? ''} /></label>
+          <label className="space-y-1"><span>{rep('measurementLabel')}</span>
+            <Select name="measurement" defaultValue={filters.measurement} aria-label={rep('measurementLabel')}>
+              <option value="all">{rep('allMeasurements')}</option>
+              <option value="pre">{kt('pre')}</option>
+              <option value="during">{kt('during')}</option>
+              <option value="post">{kt('post')}</option>
+            </Select>
+          </label>
+          <Button type="submit" variant="secondary">{rep('applyFilters')}</Button>
+        </form>
+
+        <div className="flex flex-wrap gap-2">
+          <a className="min-h-12 content-center rounded-xl border bg-white px-4" href={`/api/exports?format=csv&${exportParams}`}>{rep('downloadCsv')}</a>
+          <a className="min-h-12 content-center rounded-xl border bg-white px-4" href={`/api/exports?format=xlsx&${exportParams}`}>{rep('downloadExcel')}</a>
+          <Link className="min-h-12 content-center rounded-xl border bg-white px-4" href={`/supervisor/summary?${exportParams}`}>{rep('printSummary')}</Link>
+        </div>
+
+        <ImpactCharts
+          charts={charts}
+          labels={{ pre: kt('pre'), post: kt('post'), target: rep('targetLabel'), reference: kt('referenceShort'), notAvailable: rep('chartNoData') }}
+          reductionText={reductionText}
+        />
+        <p className="text-sm text-slate-600">{kt('referenceNote')}</p>
+      </>}
+    </Card>
+
+    {comparison && <ComparisonViewSection data={comparison} />}
+
+    <Card className="space-y-3">
+      <h2 className="text-xl font-bold">{kt('sessionsTitle')}</h2>
+      {(sessions ?? []).map((session) => (
+        <p key={session.id} className="flex flex-wrap items-center justify-between gap-2">
+          <span>{session.session_date} · {session.lesson_title} · {kt(session.measurement_type === 'pre' ? 'pre' : session.measurement_type === 'post' ? 'post' : 'during')}</span>
+          <Link className="min-h-12 content-center underline" href={`/supervisor/reports/${session.id}`}>{kt('reportLink')}</Link>
+        </p>
+      ))}
+      {selectedClassId && !sessions?.length && <p>{t('noRecords')}</p>}
+    </Card>
 
     <Card className="space-y-3">
       <h2 className="text-xl font-bold">{t('recentAlerts')}</h2>
