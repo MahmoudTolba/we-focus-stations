@@ -22,4 +22,24 @@ export const createTemplateSchema = z.object({ sessionId: z.uuid(), name: z.stri
 export const copyActivitiesSchema = z.object({ targetSessionId: z.uuid(), sourceSessionId: z.uuid() });
 export const attendanceSchema = z.object({ sessionId: z.uuid(), records: z.array(z.object({ studentId: z.uuid(), status: z.enum(['present', 'absent']) })).max(500) });
 
+export const quickEntryRowSchema = z.object({
+  sessionId: z.uuid(),
+  assessmentId: z.uuid().nullable(),
+  studentId: z.uuid(),
+  attendance: z.enum(['present', 'absent']).nullable(),
+  completed: z.boolean().nullable(),
+  onTime: z.boolean().nullable(),
+  score: z.coerce.number().min(0).max(10).nullable(),
+}).superRefine((row, context) => {
+  if (row.attendance === 'absent' && (row.completed !== null || row.score !== null)) {
+    context.addIssue({ code: 'custom', path: ['completed'], message: 'absent_with_completion_or_score' });
+  }
+  if (row.onTime === true && row.completed !== true) {
+    context.addIssue({ code: 'custom', path: ['onTime'], message: 'on_time_without_completion' });
+  }
+  if (row.score != null && row.attendance !== 'absent' && !row.assessmentId) {
+    context.addIssue({ code: 'custom', path: ['score'], message: 'score_without_assessment' });
+  }
+});
+
 export type SessionFormValues = z.infer<typeof sessionSchema>;

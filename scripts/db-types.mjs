@@ -2,8 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
 const executable = process.platform === 'win32' ? 'supabase.cmd' : 'supabase';
-// Generate from the local Supabase stack so this command never connects to a remote project.
-const result = spawnSync(executable, ['gen', 'types', 'typescript', '--local'], {
+// Generation requires a Supabase login (the project must be linked). It runs
+// against the linked REMOTE project so the types match the pushed migrations.
+const result = spawnSync(executable, ['gen', 'types', 'typescript', '--linked', '--schema', 'public'], {
   encoding: 'utf8',
   shell: process.platform === 'win32',
 });
@@ -11,4 +12,6 @@ if (result.status !== 0) {
   process.stderr.write(result.stderr ?? 'Supabase type generation failed.\n');
   process.exit(result.status ?? 1);
 }
-writeFileSync('src/types/database.ts', result.stdout, 'utf8');
+// Strip any BOM and write UTF-8 without BOM (Node's 'utf8' never adds one).
+const typescript = (result.stdout ?? '').replace(/^\uFEFF/, '');
+writeFileSync('src/types/database.ts', typescript, { encoding: 'utf8' });

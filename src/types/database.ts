@@ -12,31 +12,6 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "17.1"
   }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
       activities: {
@@ -657,6 +632,7 @@ export type Database = {
         Row: {
           author_id: string
           bucket_id: string
+          client_request_id: string | null
           created_at: string
           id: string
           kind: Database["public"]["Enums"]["evidence_kind"]
@@ -670,6 +646,7 @@ export type Database = {
         Insert: {
           author_id: string
           bucket_id?: string
+          client_request_id?: string | null
           created_at?: string
           id?: string
           kind: Database["public"]["Enums"]["evidence_kind"]
@@ -682,6 +659,7 @@ export type Database = {
         Update: {
           author_id?: string
           bucket_id?: string
+          client_request_id?: string | null
           created_at?: string
           id?: string
           kind?: Database["public"]["Enums"]["evidence_kind"]
@@ -1062,6 +1040,7 @@ export type Database = {
           observer_id: string
           session_id: string
           slot_id: string
+          source: Database["public"]["Enums"]["submission_source"]
           student_id: string
           updated_at: string
           value: Database["public"]["Enums"]["observation_value"]
@@ -1073,6 +1052,7 @@ export type Database = {
           observer_id: string
           session_id: string
           slot_id: string
+          source?: Database["public"]["Enums"]["submission_source"]
           student_id: string
           updated_at?: string
           value: Database["public"]["Enums"]["observation_value"]
@@ -1083,6 +1063,7 @@ export type Database = {
           observer_id?: string
           session_id?: string
           slot_id?: string
+          source?: Database["public"]["Enums"]["submission_source"]
           student_id?: string
           updated_at?: string
           value?: Database["public"]["Enums"]["observation_value"]
@@ -1154,6 +1135,7 @@ export type Database = {
         Row: {
           author_id: string
           axis: Database["public"]["Enums"]["qualitative_axis"]
+          client_request_id: string | null
           created_at: string
           id: string
           interpretation: string
@@ -1167,6 +1149,7 @@ export type Database = {
         Insert: {
           author_id: string
           axis: Database["public"]["Enums"]["qualitative_axis"]
+          client_request_id?: string | null
           created_at?: string
           id?: string
           interpretation: string
@@ -1179,6 +1162,7 @@ export type Database = {
         Update: {
           author_id?: string
           axis?: Database["public"]["Enums"]["qualitative_axis"]
+          client_request_id?: string | null
           created_at?: string
           id?: string
           interpretation?: string
@@ -1308,6 +1292,7 @@ export type Database = {
       redirections: {
         Row: {
           at_time: string
+          client_request_id: string | null
           created_at: string
           excluded_type:
             | Database["public"]["Enums"]["redirection_excluded_type"]
@@ -1324,6 +1309,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           at_time: string
+          client_request_id?: string | null
           created_at?: string
           excluded_type?:
             | Database["public"]["Enums"]["redirection_excluded_type"]
@@ -1339,6 +1325,7 @@ export type Database = {
         }
         Update: {
           at_time?: string
+          client_request_id?: string | null
           created_at?: string
           excluded_type?:
             | Database["public"]["Enums"]["redirection_excluded_type"]
@@ -2508,9 +2495,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       app_role: ["admin", "teacher", "observer", "supervisor", "student"],

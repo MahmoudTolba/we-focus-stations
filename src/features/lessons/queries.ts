@@ -26,3 +26,29 @@ export async function getSessionPlanning(sessionId: string) {
   ]);
   return { session: session.data, roster: roster.data ?? [], groups: groups.data ?? [], members: members.data ?? [], rotations: rotations.data ?? [], activities: activities.data ?? [], templates: templates.data ?? [], sessions: sessions.data ?? [], attendance: attendance.data ?? [] };
 }
+
+export type QuickEntryAssessment = { id: string; kind: 'pre' | 'post'; version: number };
+export type QuickEntryData = {
+  assessments: QuickEntryAssessment[];
+  scoreByAssessment: Record<string, Record<string, number>>;
+  completions: Record<string, { completed: boolean; on_time: boolean }>;
+};
+
+export async function getQuickEntryData(sessionId: string): Promise<QuickEntryData> {
+  const supabase = await createClient();
+  const [{ data: assessments }, { data: completions }] = await Promise.all([
+    supabase.from('assessments').select('id,kind,version,created_at').eq('session_id', sessionId).in('kind', ['pre', 'post']).order('created_at', { ascending: false }),
+    supabase.from('individual_task_completion').select('student_id,completed,on_time').eq('session_id', sessionId),
+  ]);
+  const testAssessments = ((assessments ?? []).filter((a) => a.kind === 'pre' || a.kind === 'post')) as (QuickEntryAssessment & { created_at: string })[];
+  const { data: scores } = testAssessments.length
+    ? await supabase.from('scores').select('assessment_id,student_id,score').in('assessment_id', testAssessments.map((a) => a.id))
+    : { data: [] };
+  const scoreByAssessment: Record<string, Record<string, number>> = {};
+  for (const row of scores ?? []) {
+    (scoreByAssessment[row.assessment_id] ??= {})[row.student_id] = row.score;
+  }
+  const completionMap: QuickEntryData['completions'] = {};
+  for (const row of completions ?? []) completionMap[row.student_id] = { completed: row.completed, on_time: row.on_time };
+  return { assessments: testAssessments, scoreByAssessment, completions: completionMap };
+}

@@ -6,9 +6,10 @@ import { requireRole } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import type { Database } from '@/types/database';
 import { canTransition } from './planning';
-import { attendanceSchema, copyActivitiesSchema, createTemplateSchema, sessionSchema, sessionTransitionSchema } from './schemas';
+import { attendanceSchema, copyActivitiesSchema, createTemplateSchema, quickEntryRowSchema, sessionSchema, sessionTransitionSchema } from './schemas';
+import { quickEntryRequestId, validateQuickEntryRow } from './quick-entry';
 
-type Result<T> = { ok: true; data: T } | { ok: false; error: 'invalid_input' | 'permission_denied' | 'save_failed' | 'session_locked' | 'invalid_transition' | 'source_unavailable' };
+type Result<T> = { ok: true; data: T } | { ok: false; error: 'invalid_input' | 'permission_denied' | 'save_failed' | 'session_locked' | 'invalid_transition' | 'source_unavailable' | 'absent_student' | 'invalid_row' };
 
 async function isAssignedTeacher(supabase: Awaited<ReturnType<typeof createClient>>, teacherId: string, classId: string) {
   const { data, error } = await supabase.from('class_assignments').select('profile_id')
@@ -254,4 +255,68 @@ export async function saveAttendanceAction(input: unknown): Promise<Result<{ sav
   }
   revalidatePath(`/teacher/sessions/${session.id}`);
   return { ok: true, data: { saved: parsed.data.records.length } };
+}
+
+// FR-18: one quick-entry row (attendance + individual-task completion +
+// test score). Idempotent: attendance/completion upsert on their unique
+// keys; the score uses a deterministic client_request_id so re-saving the
+// identical row returns the existing attempt instead of duplicating it.
+export async function saveQuickEntryRowAction(input: unknown): Promise<Result<{ saved: true }>> {
+  const parsed = quickEntryRowSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid_input' };
+  if (validateQuickEntryRow(parsed.data)) return { ok: false, error: 'invalid_row' };
+  const user = await requireRole('teacher', 'admin');
+  const supabase = await createClient();
+  const { data: session, error: sessionError } = await supabase.from('sessions').select('id,teacher_id,class_id,status,approved_at').eq('id', parsed.data.sessionId).maybeSingle();
+  if (sessionError || !session) return { ok: false, error: 'source_unavailable' };
+  if (user.role === 'teacher' && session.teacher_id !== user.id) return { ok: false, error: 'permission_denied' };
+  if (user.role === 'admin' && !await isAssignedTeacher(supabase, user.id, session.class_id)) return { ok: false, error: 'permission_denied' };
+  if (session.approved_at || session.status === 'finished') return { ok: false, error: 'session_locked' };
+  if (parsed.data.assessmentId) {
+    const { data: assessment } = await supabase.from('assessments').select('id').eq('id', parsed.data.assessmentId).eq('session_id', session.id).maybeSingle();
+    if (!assessment) return { ok: false, error: 'invalid_row' };
+  }
+
+  if (parsed.data.attendance) {
+    const { error } = await supabase.from('attendance').upsert({
+      session_id: session.id, student_id: parsed.data.studentId, status: parsed.data.attendance, recorded_by: user.id,
+    }, { onConflict: 'session_id,student_id' });
+    if (error) return { ok: false, error: error.code === '42501' ? 'permission_denied' : 'save_failed' };
+  }
+
+  if (parsed.data.completed !== null || parsed.data.score !== null) {
+    let effectiveAttendance = parsed.data.attendance;
+    if (!effectiveAttendance) {
+      const { data: existing } = await supabase.from('attendance')
+        .select('status').eq('session_id', session.id).eq('student_id', parsed.data.studentId).maybeSingle();
+      effectiveAttendance = existing?.status ?? null;
+    }
+    if (effectiveAttendance !== 'present') return { ok: false, error: 'absent_student' };
+  }
+
+  if (parsed.data.completed !== null) {
+    const { error } = await supabase.from('individual_task_completion').upsert({
+      session_id: session.id, student_id: parsed.data.studentId,
+      completed: parsed.data.completed, on_time: parsed.data.completed ? (parsed.data.onTime ?? false) : false,
+      recorded_by: user.id,
+    }, { onConflict: 'session_id,student_id' });
+    if (error) return { ok: false, error: error.code === '42501' ? 'permission_denied' : 'save_failed' };
+  }
+
+  if (parsed.data.score !== null && parsed.data.assessmentId) {
+    const callRpc = supabase.rpc as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code: string } | null }>;
+    const { error } = await callRpc('record_paper_assessment_result', {
+      p_assessment_id: parsed.data.assessmentId,
+      p_student_id: parsed.data.studentId,
+      p_client_request_id: quickEntryRequestId(parsed.data.assessmentId, parsed.data.studentId, parsed.data.score),
+      p_score: parsed.data.score,
+      p_source: 'paper',
+    });
+    if (error) {
+      return { ok: false, error: error.code === '23514' ? 'absent_student' : error.code === '42501' ? 'permission_denied' : error.code === '22023' ? 'invalid_row' : 'save_failed' };
+    }
+  }
+
+  revalidatePath(`/teacher/sessions/${session.id}`);
+  return { ok: true, data: { saved: true } };
 }
