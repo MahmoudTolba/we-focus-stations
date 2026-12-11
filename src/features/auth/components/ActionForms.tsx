@@ -132,7 +132,7 @@ export function GenerateJoinCodeForm({ sessionId }: { sessionId: string }) {
   return <form onSubmit={submit} className="space-y-4 rounded-xl border bg-surface p-5">
     <label className="block space-y-2"><span>{t('expiresIn')}</span><Select name="expiresInMinutes" defaultValue="60">{[15,30,60,120,240].map((minute) => <option key={minute} value={minute}>{minute} {t('minutes')}</option>)}</Select></label>
     <Button disabled={busy}>{code ? t('regenerate') : t('generate')}</Button>
-    {code && <p className="rounded-xl bg-brand-50 p-5 text-center text-3xl font-bold tracking-[0.2em] text-brand-900" dir="ltr">{code}</p>}
+    {code && <p data-testid="join-code-value" className="rounded-xl bg-brand-50 p-5 text-center text-3xl font-bold tracking-[0.2em] text-brand-900" dir="ltr">{code}</p>}
     {error && <p className="text-red-800" role="alert">{error}</p>}
   </form>;
 }
