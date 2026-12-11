@@ -8,6 +8,7 @@
     "changelog": "Changelog",
     "breadcrumb": "Breadcrumb navigation",
     "skipToContent": "Skip to main content",
+    "userFallback": "User",
     "themeLabel": "Theme",
     "themeLight": "Light",
     "themeDark": "Dark",
@@ -58,6 +59,7 @@
     "passwordMin": "Use at least 12 characters.",
     "passwordConfirm": "Passwords do not match.",
     "nameMin": "Enter at least 2 characters.",
+    "nameMax": "At most 80 characters.",
     "role": "Choose a valid staff role.",
     "locale": "Choose a language.",
     "sessionCode": "Enter a valid session code.",
@@ -88,6 +90,8 @@
     "closeMenu": "Close menu",
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
+    "welcome": "Welcome, {name}",
+    "myProfile": "My profile",
     "userMenu": "User menu"
   },
   "roles": {
@@ -115,6 +119,7 @@
     "selectClass": "Select class",
     "save": "Save changes",
     "emptyUsers": "No staff accounts found.",
+    "nameMissing": "Name missing — edit it in the next field",
     "emptyClasses": "No classes found.",
     "created": "Staff account created.",
     "updated": "Account updated.",
@@ -465,7 +470,19 @@
       "already_exists": "This request was already submitted."
     }
   },
+  "profile": {
+    "title": "My profile",
+    "description": "Update your display name. Your role cannot be changed from this page.",
+    "fullName": "Display name",
+    "save": "Save name",
+    "saved": "Name saved.",
+    "errors": {
+      "invalid_input": "Check the name and try again.",
+      "save_failed": "The name could not be saved. Please retry."
+    }
+  },
   "kpi": {
+    "preparedBy": "Prepared by",
     "reportTitle": "Session report",
     "kpiSection": "The four KPIs",
     "indicator": "Indicator",

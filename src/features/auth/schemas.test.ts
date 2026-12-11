@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createStaffSchema, joinSchema } from './schemas';
+import { createStaffSchema, joinSchema, profileNameSchema } from './schemas';
 
 describe('student join validation', () => {
   it('normalizes join and student codes before use', () => {
@@ -23,5 +23,19 @@ describe('student join validation', () => {
     });
     expect(input.email).toBe('mahmoud+teacher@example.com');
     expect(input.fullName).toBe('Test Teacher');
+  });
+});
+
+describe('own-profile name update (Task G)', () => {
+  it('trims the name and enforces 2–80 characters', () => {
+    expect(profileNameSchema('en').parse({ locale: 'en', fullName: '  Sara Ali  ' }).fullName).toBe('Sara Ali');
+    expect(profileNameSchema('ar').safeParse({ locale: 'ar', fullName: 'أ' }).success).toBe(false);
+    expect(profileNameSchema('en').safeParse({ locale: 'en', fullName: 'x'.repeat(81) }).success).toBe(false);
+  });
+
+  it('strips any role field so a user cannot change their own role', () => {
+    const parsed = profileNameSchema('en').parse({ locale: 'en', fullName: 'Escalating User', role: 'admin' });
+    expect(parsed.fullName).toBe('Escalating User');
+    expect((parsed as Record<string, unknown>).role).toBeUndefined();
   });
 });

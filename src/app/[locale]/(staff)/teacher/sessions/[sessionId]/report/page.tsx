@@ -6,6 +6,7 @@ import { Link } from '@/i18n/navigation';
 import { getSessionReportData } from '@/features/kpi/queries';
 import { SessionReport } from '@/features/kpi/components/session-report';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
+import { displayNameFor } from '@/lib/auth/display-name';
 
 export default async function TeacherSessionReportPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const user = await requireRole('teacher', 'admin');
@@ -19,9 +20,10 @@ export default async function TeacherSessionReportPage({ params }: { params: Pro
   const t = await getTranslations('kpi');
   const pt = await getTranslations('planning');
   const ct = await getTranslations('common');
+  const viewerName = displayNameFor({ fullName: user.fullName, email: user.email }, ct('userFallback'));
   return <main className="space-y-5">
     <Breadcrumbs ariaLabel={ct('breadcrumb')} items={[{ label: pt('sessions'), href: '/teacher/sessions' }, { label: data.session.lesson_title, href: `/teacher/sessions/${sessionId}` }, { label: t('reportTitle') }]} />
-    <SessionReport data={data} />
+    <SessionReport data={data} viewerName={viewerName} />
     <Link className="underline" href={`/teacher/sessions/${sessionId}`}>{t('backToSession')}</Link>
   </main>;
 }

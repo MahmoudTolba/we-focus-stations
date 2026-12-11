@@ -10,6 +10,7 @@ import { appName } from '@/config/app';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { activeNavHref, parseSidebarCollapsed, roleNavItems, SIDEBAR_COOKIE_NAME, type NavItem } from '@/config/navigation';
 import { roleHomePath, type AppRole } from '@/lib/auth/authorization';
+import { displayNameInitials } from '@/lib/auth/display-name';
 import { useLocale } from 'next-intl';
 
 function NavList({ role, activeHref, collapsed = false, onNavigate }: {
@@ -35,16 +36,23 @@ function NavList({ role, activeHref, collapsed = false, onNavigate }: {
   </nav>;
 }
 
-function UserBlock({ fullName, role, collapsed = false, onNavigate }: {
-  fullName: string; role: AppRole; collapsed?: boolean; onNavigate?: () => void;
+function UserBlock({ displayName, role, collapsed = false, onNavigate }: {
+  displayName: string; role: AppRole; collapsed?: boolean; onNavigate?: () => void;
 }) {
   const t = useTranslations('navigation');
   const rt = useTranslations('roles');
   return <div className="space-y-2 border-t border-line pt-3">
-    <p className="flex flex-wrap items-center gap-2 px-2">
-      <span className={collapsed ? 'sr-only' : 'min-w-0 truncate font-semibold'}>{fullName}</span>
-      {!collapsed && <Badge>{rt(role)}</Badge>}
-    </p>
+    <div className={`flex items-center gap-2 px-2 ${collapsed ? 'justify-center' : ''}`}>
+      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-100 text-base font-bold text-brand-900 dark:bg-white/10 dark:text-brand-100">{displayNameInitials(displayName)}</span>
+      <div className="min-w-0">
+        <p className={`truncate font-semibold ${collapsed ? 'sr-only' : ''}`} title={displayName}>{t('welcome', { name: displayName })}</p>
+        {!collapsed && <Badge>{rt(role)}</Badge>}
+      </div>
+    </div>
+    <Link href="/profile" onClick={onNavigate} aria-label={collapsed ? t('myProfile') : undefined} className="flex min-h-12 items-center rounded-xl px-4 font-semibold hover:bg-surface-muted">
+      <span className={collapsed ? 'sr-only' : undefined}>{t('myProfile')}</span>
+      {collapsed && <span aria-hidden="true" className="mx-auto">◉</span>}
+    </Link>
     <Link href="/change-password" onClick={onNavigate} aria-label={collapsed ? t('changePassword') : undefined} className="flex min-h-12 items-center rounded-xl px-4 font-semibold hover:bg-surface-muted">
       <span className={collapsed ? 'sr-only' : undefined}>{t('changePassword')}</span>
       {collapsed && <span aria-hidden="true" className="mx-auto">⚙</span>}
@@ -57,8 +65,8 @@ function UserBlock({ fullName, role, collapsed = false, onNavigate }: {
   </div>;
 }
 
-export function AppShell({ fullName, role, children, footer }: {
-  fullName: string;
+export function AppShell({ displayName, role, children, footer }: {
+  displayName: string;
   role: AppRole;
   children: ReactNode;
   footer?: ReactNode;
@@ -132,7 +140,7 @@ export function AppShell({ fullName, role, children, footer }: {
           <span aria-hidden="true" className="inline-block rtl:-scale-x-100">{isCollapsed ? '»' : '«'}</span>
           {!isCollapsed && <span className="ms-2">{t('collapseSidebar')}</span>}
         </button>
-        <UserBlock fullName={fullName} role={role} collapsed={isCollapsed} onNavigate={() => setDrawerOpen(false)} />
+        <UserBlock displayName={displayName} role={role} collapsed={isCollapsed} onNavigate={() => setDrawerOpen(false)} />
       </div>
     </div>
   );

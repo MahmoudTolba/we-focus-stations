@@ -60,6 +60,15 @@ export function updateStaffSchema(locale: AppLocale) {
   });
 }
 
+/** Own-profile name update: only fullName is accepted; any role field is stripped. */
+export function profileNameSchema(locale: AppLocale) {
+  const m = messages(locale);
+  return z.object({
+    locale: z.enum(locales),
+    fullName: z.string().trim().min(2, m.nameMin).max(80, m.nameMax),
+  });
+}
+
 export function assignmentSchema(locale: AppLocale) {
   const m = messages(locale);
   return z.object({

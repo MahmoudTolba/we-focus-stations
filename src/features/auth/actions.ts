@@ -11,6 +11,7 @@ import {
   assignmentSchema,
   createStaffSchema,
   joinCodeSchema,
+  profileNameSchema,
   switchStudentSchema,
   joinSchema,
   loginSchema,
@@ -265,6 +266,20 @@ export async function assignUserToClassAction(input: unknown): Promise<ActionRes
     assigned_by: caller.id,
   }, { onConflict: 'profile_id,class_id' });
   if (error) return { ok: false, error: { code: 'assign_failed' } };
+  return { ok: true, data: null };
+}
+
+/** Updates only the signed-in user's own profiles.full_name (RLS self-update + role-guard trigger). */
+export async function updateMyProfileNameAction(input: unknown): Promise<ActionResult<null>> {
+  const locale = localeFor(input);
+  const parsed = profileNameSchema(locale).safeParse(input);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const user = await requireRole('admin', 'teacher', 'observer', 'supervisor', 'student');
+  const supabase = await createClient();
+  const { error } = await supabase.from('profiles')
+    .update({ full_name: parsed.data.fullName })
+    .eq('id', user.id);
+  if (error) return { ok: false, error: { code: 'update_failed' } };
   return { ok: true, data: null };
 }
 

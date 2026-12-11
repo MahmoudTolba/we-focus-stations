@@ -17,7 +17,7 @@ export function KpiValue({ fmt, notAvailableLabel, kpi, unit }: { fmt: Format; n
   return <span dir="ltr">{unit === 'percent' ? `${text}%` : unit === 'score' ? `${text}/10` : text}</span>;
 }
 
-export async function SessionReport({ data }: { data: SessionReportData }) {
+export async function SessionReport({ data, viewerName }: { data: SessionReportData; viewerName?: string }) {
   const t = await getTranslations('kpi');
   const ct = await getTranslations('common');
   const rt = await getTranslations('redirections');
@@ -36,7 +36,7 @@ export async function SessionReport({ data }: { data: SessionReportData }) {
     <Card>
       <p className="text-sm font-semibold text-brand-800">{appName(locale)} · {schoolName(locale)}</p>
       <h1 className="text-3xl font-bold">{t('reportTitle')}</h1>
-      <p className="mt-2 text-muted">{data.session.lesson_title} · {fmt.dateTime(new Date(`${data.session.session_date}T00:00:00`), { dateStyle: 'medium' })}</p>
+      <p className="mt-2 text-muted">{data.session.lesson_title} · {fmt.dateTime(new Date(`${data.session.session_date}T00:00:00`), { dateStyle: 'medium' })}{viewerName ? ` · ${t('preparedBy')}: ${viewerName}` : ''}</p>
     </Card>
 
     <Card className="space-y-3">

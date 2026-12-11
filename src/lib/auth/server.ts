@@ -11,7 +11,7 @@ export type CurrentUser = {
   id: string;
   email: string | null;
   role: AppRole;
-  fullName: string;
+  fullName: string | null;
   locale: 'ar' | 'en';
   studentId: string | null;
 };

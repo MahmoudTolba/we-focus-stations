@@ -4,13 +4,14 @@ import { useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter as useLocaleRouter } from '@/i18n/navigation';
 import { useRouter } from 'next/navigation';
-import { Button, Input, Select } from '@/components/ui';
+import { Badge, Button, Input, Select } from '@/components/ui';
+import { displayNameFor, isRoleWordName } from '@/lib/auth/display-name';
 import { useToast } from '@/components/ui/toast';
 import { assignUserToClassAction, changePasswordAction, createStaffAction, generateJoinCodeAction, updateStaffAction } from '../actions';
 import type { AppRole } from '@/lib/auth/authorization';
 
 const staffRoleOptions: AppRole[] = ['admin', 'teacher', 'observer', 'supervisor'];
-type ProfileItem = { id: string; full_name: string; role: AppRole; locale: string; email: string };
+type ProfileItem = { id: string; full_name: string | null; role: AppRole; locale: string; email: string };
 type ClassItem = { id: string; name: string };
 
 function useActionError(namespace: 'admin' | 'passwordChange' | 'teacher') {
@@ -48,7 +49,7 @@ export function CreateStaffForm() {
 }
 
 export function StaffManagement({ users, classes }: { users: ProfileItem[]; classes: ClassItem[] }) {
-  const t = useTranslations('admin'); const locale = useLocale(); const errorMessage = useActionError('admin');
+  const t = useTranslations('admin'); const ct = useTranslations('common'); const locale = useLocale(); const errorMessage = useActionError('admin');
   const roleT = useTranslations('roles');
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const { showToast } = useToast();
   const router = useRouter();
@@ -71,10 +72,16 @@ export function StaffManagement({ users, classes }: { users: ProfileItem[]; clas
   return <section className="space-y-5">
     <h2 className="text-xl font-bold">{t('users')}</h2>
     {users.map((user) => <div key={user.id} className="grid gap-3 rounded-xl border bg-surface p-4 sm:grid-cols-5">
-      <div className="sm:col-span-2"><p className="font-semibold">{user.full_name}</p><p className="text-sm text-muted">{user.email}</p></div>
+      <div className="sm:col-span-2">
+        <p className="flex flex-wrap items-center gap-2 font-semibold">
+          {displayNameFor({ fullName: user.full_name, email: user.email }, ct('userFallback'))}
+          {(!user.full_name?.trim() || isRoleWordName(user.full_name)) && <Badge tone="warning">{t('nameMissing')}</Badge>}
+        </p>
+        <p className="text-sm text-muted">{user.email}</p>
+      </div>
       <form onSubmit={submit} className="contents">
         <input name="userId" type="hidden" value={user.id} />
-        <Input name="fullName" aria-label={t('fullName')} defaultValue={user.full_name} required />
+        <Input name="fullName" aria-label={t('fullName')} defaultValue={user.full_name ?? ''} required />
         <Select name="role" aria-label={t('role')} defaultValue={user.role}>{staffRoleOptions.map((role) => <option key={role} value={role}>{roleT(role)}</option>)}</Select>
         <Select name="accountLocale" aria-label={t('locale')} defaultValue={user.locale}><option value="ar">العربية</option><option value="en">English</option></Select>
         <Button type="submit" disabled={busy}>{t('save')}</Button>
@@ -83,7 +90,7 @@ export function StaffManagement({ users, classes }: { users: ProfileItem[]; clas
     {!users.length && <p>{t('emptyUsers')}</p>}
     <h2 className="pt-4 text-xl font-bold">{t('assignments')}</h2>
     <form onSubmit={assign} className="grid gap-3 rounded-xl border bg-surface p-4 sm:grid-cols-3">
-      <Select name="userId" required defaultValue=""><option value="" disabled>{t('selectUser')}</option>{users.filter((user) => user.role !== 'admin').map((user) => <option key={user.id} value={user.id}>{user.full_name}</option>)}</Select>
+      <Select name="userId" required defaultValue=""><option value="" disabled>{t('selectUser')}</option>{users.filter((user) => user.role !== 'admin').map((user) => <option key={user.id} value={user.id}>{displayNameFor({ fullName: user.full_name, email: user.email }, ct('userFallback'))}</option>)}</Select>
       <Select name="classId" required defaultValue=""><option value="" disabled>{t('selectClass')}</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</Select>
       <Button disabled={busy}>{t('assign')}</Button>
     </form>
