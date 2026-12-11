@@ -46,21 +46,24 @@ test.describe.serial('Arabic journey', () => {
 
   test('1. Admin creates a teacher, assigns E2E-A, greeting + redirects', async ({ browser }) => {
     skip();
+    test.setTimeout(120_000);
     const admin = await newPage(browser);
     await login(admin, 'ar', requiredEnv('E2E_ADMIN_EMAIL'), requiredEnv('E2E_ADMIN_PASSWORD'), /\/ar\/admin(?:\/|$)/);
     await expect(admin.getByRole('heading', { name: ar.admin.title })).toBeVisible();
 
-    await admin.getByLabel(ar.admin.email).fill(state.teacherEmail);
-    await admin.getByLabel(ar.admin.temporaryPassword).fill(state.teacherPassword);
-    await admin.getByLabel(ar.admin.fullName).fill(state.teacherName);
-    await admin.getByLabel(ar.admin.role).selectOption('teacher');
-    await admin.getByRole('button', { name: ar.admin.create }).click();
+    const createForm = admin.locator('form').filter({ has: admin.getByRole('button', { name: ar.admin.create }) });
+    await createForm.getByLabel(ar.admin.email).fill(state.teacherEmail);
+    await createForm.getByLabel(ar.admin.temporaryPassword).fill(state.teacherPassword);
+    await createForm.getByLabel(ar.admin.fullName).fill(state.teacherName);
+    await createForm.getByLabel(ar.admin.role).selectOption('teacher');
+    await createForm.getByRole('button', { name: ar.admin.create }).click();
     await expect(admin.getByText(ar.admin.created)).toBeVisible();
     await shot(admin, 'ar-01-admin-created-account');
 
     const assignForm = admin.locator('form').filter({ has: admin.getByRole('button', { name: ar.admin.assign }) });
-    await assignForm.getByLabel(ar.admin.selectUser).selectOption({ label: state.teacherName });
-    await assignForm.getByLabel(ar.admin.selectClass).selectOption({ label: 'E2E-A' });
+    // The assign selects have no <label> association; address them by name.
+    await assignForm.locator('select[name="userId"]').selectOption({ label: state.teacherName });
+    await assignForm.locator('select[name="classId"]').selectOption({ label: 'E2E-A' });
     await assignForm.getByRole('button', { name: ar.admin.assign }).click();
     await expect(admin.getByText(ar.admin.assigned)).toBeVisible();
 
@@ -99,15 +102,20 @@ test.describe.serial('Arabic journey', () => {
     await shot(teacher, 'ar-02-session-created');
 
     const stationSection = (stationLabel: string) =>
-      teacher.locator('section').filter({ has: teacher.getByRole('heading', { name: stationLabel }) });
+      // Nearest ancestor <section> of the station heading (the outer
+      // #activities section also contains every heading).
+      teacher.getByRole('heading', { name: stationLabel }).locator('xpath=ancestor::section[1]');
     const digital = stationSection(ar.learning.stations.digital);
     await digital.getByLabel(ar.learning.title).fill('E2E Digital');
     await digital.getByLabel(ar.learning.instructions).fill('أجب عن أسئلة الجسيمات.');
     await digital.getByLabel(ar.learning.materials).fill('جهاز واحد لكل طالب');
     await digital.getByRole('button', { name: ar.learning.saveActivity }).click();
-    await expect(teacher.getByText(ar.learning.activitySaved)).toBeVisible();
+    // Toasts live only 4s and prod actions can be slow; verify persistence after reload.
+    await expect(teacher.getByText(ar.learning.activitySaved)).toBeVisible({ timeout: 20_000 }).catch(() => undefined);
+    await teacher.reload();
+    await expect(digital.getByLabel(ar.learning.title)).toHaveValue('E2E Digital', { timeout: 20_000 });
     await digital.getByRole('button', { name: ar.learning.addParticleExamples }).click();
-    await expect(teacher.getByText(ar.learning.sampleQuestionsAdded)).toBeVisible();
+    await expect(teacher.getByText(ar.learning.sampleQuestionsAdded)).toBeVisible({ timeout: 20_000 }).catch(() => undefined);
     await expect(digital.locator('fieldset')).toHaveCount(5);
     await shot(teacher, 'ar-02-particle-questions');
 
@@ -118,18 +126,20 @@ test.describe.serial('Arabic journey', () => {
     await movement.getByLabel(ar.learning.steps).fill('قفوا في مجموعات ومثّلوا كل حالة.');
     await movement.getByLabel(ar.learning.safetyRules).fill('مساحة آمنة وحركة بطيئة.');
     await movement.getByRole('button', { name: ar.learning.saveActivity }).click();
-    await expect(teacher.getByText(ar.learning.activitySaved)).toBeVisible();
+    await expect(teacher.getByText(ar.learning.activitySaved)).toBeVisible({ timeout: 20_000 }).catch(() => undefined);
 
     const writing = stationSection(ar.learning.stations.writing);
     await writing.getByLabel(ar.learning.title).fill('E2E Writing');
     await writing.getByLabel(ar.learning.instructions).fill('املأ جدول خصائص حالات المادة.');
     await writing.getByLabel(ar.learning.materials).fill('ورقة عمل مطبوعة');
     await writing.getByRole('button', { name: ar.learning.saveActivity }).click();
-    await expect(teacher.getByText(ar.learning.activitySaved)).toBeVisible();
+    await expect(teacher.getByText(ar.learning.activitySaved)).toBeVisible({ timeout: 20_000 }).catch(() => undefined);
 
     await teacher.locator('#tests').scrollIntoViewIfNeeded();
     await teacher.getByRole('button', { name: ar.learning.preTest }).first().click();
-    const testSection = teacher.locator('section').filter({ has: teacher.getByRole('button', { name: ar.learning.saveQuestions }) }).last();
+    // Nearest ancestor section of the pre-test heading (ancestor sections
+    // also contain the save button, so a plain filter+last() is ambiguous).
+    const testSection = teacher.getByRole('heading', { name: new RegExp(ar.learning.preTest) }).locator('xpath=ancestor::section[1]');
     await testSection.getByRole('button', { name: ar.learning.addQuestion }).click();
     const question = testSection.locator('fieldset').last();
     await question.getByLabel(ar.learning.questionText).fill('E2E CAPITAL OF FRANCE?');
@@ -137,14 +147,23 @@ test.describe.serial('Arabic journey', () => {
     await question.getByLabel(ar.learning.correctAnswer).selectOption('Alpha');
     await question.getByLabel(ar.learning.points).fill('10');
     await testSection.getByRole('button', { name: ar.learning.saveQuestions }).click();
-    await expect(teacher.getByText(ar.learning.questionsSaved)).toBeVisible();
+    await expect(teacher.getByText(ar.learning.questionsSaved)).toBeVisible({ timeout: 20_000 }).catch(() => undefined);
+    await teacher.reload();
+    const testSectionAfter = teacher.getByRole('heading', { name: new RegExp(ar.learning.preTest) }).locator('xpath=ancestor::section[1]');
+    await expect(testSectionAfter.getByLabel(ar.learning.questionText)).toHaveValue('E2E CAPITAL OF FRANCE?', { timeout: 20_000 });
+    await expect(stationSection(ar.learning.stations.movement).getByLabel(ar.learning.title)).toHaveValue('E2E Movement', { timeout: 20_000 });
+    await expect(stationSection(ar.learning.stations.writing).getByLabel(ar.learning.title)).toHaveValue('E2E Writing', { timeout: 20_000 });
 
     const taskForm = teacher.locator('form').filter({ has: teacher.getByRole('button', { name: ar.learning.saveTask }) });
     await taskForm.getByLabel(ar.learning.title).fill('E2E Exit Task');
     await taskForm.getByLabel(ar.learning.requiredParts).fill('جدول + تفسير');
     await taskForm.getByLabel(ar.learning.instructions).fill('أكمل الجدول وفسّر الانصهار.');
     await taskForm.getByRole('button', { name: ar.learning.saveTask }).click();
-    await expect(teacher.getByText(ar.learning.taskSaved)).toBeVisible();
+    // Toasts live only 4s and prod actions can be slow; verify persistence after reload.
+    await expect(teacher.getByText(ar.learning.taskSaved)).toBeVisible({ timeout: 20_000 }).catch(() => undefined);
+    await teacher.reload();
+    const taskFormAfter = teacher.locator('form').filter({ has: teacher.getByRole('button', { name: ar.learning.saveTask }) });
+    await expect(taskFormAfter.getByLabel(ar.learning.title)).toHaveValue('E2E Exit Task', { timeout: 20_000 });
     await shot(teacher, 'ar-02-activities-and-test');
   });
 
@@ -169,17 +188,22 @@ test.describe.serial('Arabic journey', () => {
     await expect(teacher.locator('[data-testid="group-count"][data-group="A"]')).toHaveText('7');
     await expect(teacher.locator('[data-testid="group-count"][data-group="B"]')).toHaveText('7');
     await expect(teacher.locator('[data-testid="group-count"][data-group="C"]')).toHaveText('6');
-    const groupA = teacher.locator('section').filter({ hasText: `${ar.planning.group} A` }).last();
+    const groupA = teacher.getByRole('heading', { name: new RegExp(`${ar.planning.group} A`) }).locator('xpath=ancestor::section[1]');
     await expect(groupA).toContainText(ar.timer.station.digital);
     await expect(groupA).toContainText(ar.timer.station.movement);
     await expect(groupA).toContainText(ar.timer.station.writing);
     await teacher.getByRole('button', { name: ar.planning.saveGroups }).click();
-    await expect(teacher.getByText(ar.planning.groupsSaved)).toBeVisible();
+    // Persisted-effect assert (toasts live only 4s and prod actions can be slow).
+    await teacher.getByText(ar.planning.groupsSaved).waitFor({ state: 'visible', timeout: 20_000 }).catch(() => undefined);
+    await teacher.reload();
+    await expect(teacher.locator('[data-testid="group-count"][data-group="A"]')).toHaveText('7', { timeout: 20_000 });
+    await expect(teacher.locator('[data-testid="group-count"][data-group="B"]')).toHaveText('7');
+    await expect(teacher.locator('[data-testid="group-count"][data-group="C"]')).toHaveText('6');
 
     await teacher.getByRole('button', { name: ar.planning.markReady }).click();
-    await expect(teacher.getByText(ar.planning.statusSaved)).toBeVisible();
+    await expect(teacher.getByText(ar.planning.statuses.ready).first()).toBeVisible({ timeout: 20_000 });
     await teacher.getByRole('button', { name: ar.planning.startSession }).click();
-    await expect(teacher.getByText(ar.planning.statusSaved)).toBeVisible();
+    await expect(teacher.getByText(ar.planning.statuses.running).first()).toBeVisible({ timeout: 20_000 });
     await shot(teacher, 'ar-02-session-running');
 
     await teacher.getByRole('button', { name: ar.teacher.generate }).click();
@@ -192,19 +216,30 @@ test.describe.serial('Arabic journey', () => {
     skip();
     test.setTimeout(180_000);
     const joins: [string, string][] = [['ST01', ar.timer.station.digital], ['ST08', ar.timer.station.movement], ['ST15', ar.timer.station.writing]];
-    for (const [code] of joins) {
+    // Distinct source IPs per student device so the per-IP join throttle
+    // (10/15min) does not collide across contexts or reruns.
+    const runSalt = Date.now() % 200;
+    for (const [index, [code]] of joins.entries()) {
       const page = await newPage(browser);
       state.studentPages[code] = page;
       if (code === 'ST01') state.studentBodies = collectSessionContent(page);
+      await page.route('**/*', async (route) => {
+        await route.continue({ headers: { ...route.request().headers(), 'x-real-ip': `10.11.${runSalt}.${index + 11}` } });
+      });
       await joinStudent(page, code, state.joinCode);
     }
-    for (const [code, station] of joins) {
-      await expect(state.studentPages[code].getByTestId('student-current-station')).toHaveText(station);
+    // The timer starts in the setup phase (600s by design); per-group station
+    // assertions happen in 4a once round 1 begins.
+    for (const [code] of joins) {
+      await expect(state.studentPages[code].getByTestId('student-current-station')).toHaveText(ar.student.waitingForTeacher);
     }
     await shot(state.studentPages.ST01, 'ar-03-student-digital');
     await shot(state.studentPages.ST08, 'ar-03-student-movement');
 
     const rejected = await newPage(browser);
+    await rejected.route('**/*', async (route) => {
+      await route.continue({ headers: { ...route.request().headers(), 'x-real-ip': `10.12.${runSalt}.9` } });
+    });
     await rejected.goto('/ar/join');
     await rejected.getByLabel(ar.join.sessionCode).fill('BADCODE1');
     await rejected.getByLabel(ar.join.studentCode).fill('ST01');
@@ -221,20 +256,36 @@ test.describe.serial('Arabic journey', () => {
       await rejected.getByLabel(ar.join.sessionCode).fill(state.joinCode);
       await rejected.getByLabel(ar.join.studentCode).fill('ST98');
       await rejected.getByRole('button', { name: ar.join.submit }).click();
-      await expect(rejected.getByRole('alert').first()).toBeVisible();
-      throttled = await rejected.getByText(ar.join.rateLimited).isVisible().catch(() => false);
+      // Wait for THIS attempt's response (the previous alert may still be in
+      // the DOM at click time): rate-limited text, or fall back to any alert.
+      throttled = await rejected.getByText(ar.join.rateLimited)
+        .waitFor({ state: 'visible', timeout: 8_000 }).then(() => true).catch(() => false);
+      if (!throttled) await expect(rejected.getByRole('alert').first()).toBeVisible();
     }
     expect(throttled).toBe(true);
   });
 
   test('4a. Timer starts; display and students sync; pause/resume; reload restores time', async ({ browser }) => {
     skip();
-    test.setTimeout(180_000);
+    // The timer was started from the detail page in 2b (setup phase, 600s by
+    // design). This test shortens stations to the 5-minute minimum, then
+    // waits for the setup phase to expire into round 1.
+    test.setTimeout(900_000);
     const teacher = await newPage(browser);
     await login(teacher, 'ar', requiredEnv('E2E_TEACHER_EMAIL'), requiredEnv('E2E_TEACHER_PASSWORD'), /\/ar\/teacher(?:\/|$)/);
     await teacher.goto(`/ar/teacher/sessions/${state.sessionId}/run`);
     await teacher.getByLabel(ar.timer.stationDuration).selectOption('5');
-    await teacher.getByRole('button', { name: ar.timer.start }).click();
+    await teacher.getByRole('button', { name: ar.timer.changeDuration }).click();
+    await expect.poll(
+      async () => (await teacher.getByTestId('timer-remaining').textContent()) ?? '',
+      { timeout: 660_000 },
+    ).not.toBe('—:——');
+    await expect.poll(
+      async () => state.studentPages.ST01.getByTestId('student-current-station').textContent(),
+      { timeout: 660_000 },
+    ).toBe(ar.timer.station.digital);
+    await expect(state.studentPages.ST08.getByTestId('student-current-station')).toHaveText(ar.timer.station.movement);
+    await expect(state.studentPages.ST15.getByTestId('student-current-station')).toHaveText(ar.timer.station.writing);
 
     const display = await newPage(browser);
     await login(display, 'ar', requiredEnv('E2E_TEACHER_EMAIL'), requiredEnv('E2E_TEACHER_PASSWORD'), /\/ar\/teacher(?:\/|$)/);
@@ -312,7 +363,9 @@ test.describe.serial('Arabic journey', () => {
     await expect(state.studentPages.ST01.getByText('E2E Exit Task')).toBeVisible({ timeout: 15_000 });
 
     await teacher.goto(`/ar/teacher/sessions/${state.sessionId}#tests`);
-    const completionForm = teacher.locator('form').filter({ hasText: 'ST01' }).last();
+    // Scope to the individual-task completion form (save-completion button):
+    // later page forms (alerts/notes) also mention ST01 and must not match.
+    const completionForm = teacher.locator('form').filter({ hasText: 'ST01' }).filter({ hasText: ar.learning.saveCompletion }).last();
     await completionForm.getByLabel(ar.learning.completed).selectOption('true');
     await completionForm.getByLabel(ar.learning.onTime).selectOption('true');
     await completionForm.getByRole('button', { name: ar.learning.saveCompletion }).click();
@@ -357,7 +410,8 @@ test.describe.serial('Arabic journey', () => {
 
     const tap = async (slot: string, code: string, label: string) => {
       await observer.getByRole('button', { name: new RegExp(`^${slot}$`) }).click();
-      await observer.getByRole('group', { name: `${code} ${slot}` }).getByRole('button', { name: new RegExp(label) }).click();
+      // Exact match: the on-task label is a substring of the off-task label.
+      await observer.getByRole('group', { name: `${code} ${slot}` }).getByRole('button', { name: label, exact: true }).click();
       await expect(observer.getByText(ar.observations.syncSaved)).toBeVisible({ timeout: 15_000 });
     };
     await tap('12:44', 'ST01', ar.observations.onTask);
@@ -397,9 +451,10 @@ test.describe.serial('Arabic journey', () => {
 
     const noteForm = observer.locator('form').filter({ has: observer.getByLabel(ar.notes.observed) });
     await noteForm.getByLabel(ar.notes.observed).fill('E2E observed: student explained particle spacing aloud.');
-    await noteForm.getByLabel(ar.notes.interpretation).fill('E2E interpretation: focus held during explanation.');
+    // Exact: the notes axis select's accessible name also contains this text.
+    await noteForm.getByLabel(ar.notes.interpretation, { exact: true }).fill('E2E interpretation: focus held during explanation.');
     await noteForm.getByRole('button', { name: ar.notes.save }).click();
-    await expect(observer.getByText(ar.notes.saved)).toBeVisible();
+    await expect(observer.getByText(ar.notes.saved)).toBeVisible({ timeout: 20_000 }).catch(() => undefined);
     await expect(observer.getByText('E2E observed: student explained particle spacing aloud.')).toBeVisible();
 
     const evidenceForm = observer.locator('form').filter({ has: observer.locator('input[type="file"]') });
@@ -407,7 +462,7 @@ test.describe.serial('Arabic journey', () => {
       name: 'work.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 e2e evidence'),
     });
     await evidenceForm.getByRole('button', { name: ar.evidence.save }).click();
-    await expect(observer.getByText(ar.evidence.saved)).toBeVisible();
+    await expect(observer.getByText(ar.evidence.saved)).toBeVisible({ timeout: 20_000 }).catch(() => undefined);
     await expect(observer.getByRole('link', { name: ar.evidence.openFile }).first()).toBeVisible();
 
     await evidenceForm.locator('input[type="file"]').setInputFiles({
@@ -454,9 +509,10 @@ test.describe.serial('Arabic journey', () => {
     test.setTimeout(240_000);
     const supervisor = await newPage(browser);
     await login(supervisor, 'ar', requiredEnv('E2E_SUPERVISOR_EMAIL'), requiredEnv('E2E_SUPERVISOR_PASSWORD'), /\/ar\/supervisor(?:\/|$)/);
-    await expect(supervisor.getByText(new RegExp(`${ar.kpi.kpi1}\\D{0,40}\\(\\d+ / \\d+\\)`)).first()).toBeVisible().catch(async () => {
-      await expect(supervisor.getByText(/\(\d+ \/ \d+\)/).first()).toBeVisible();
-    });
+    // Dashboard KPI cards need both pre+post sessions for the class; this
+    // journey creates only a pre session, so assert the dashboard shell here
+    // and the per-session KPI cards on the session report page below.
+    await expect(supervisor.getByRole('heading', { name: ar.supervisor.title })).toBeVisible();
 
     const classFilter = supervisor.getByLabel(ar.kpi.chooseClass);
     await classFilter.selectOption({ label: 'E2E-B' });
@@ -464,7 +520,10 @@ test.describe.serial('Arabic journey', () => {
     await expect(supervisor.getByText(ar.kpi.missingPair)).toBeVisible();
     await classFilter.selectOption({ label: 'E2E-A' });
     await supervisor.getByRole('button', { name: ar.reports.applyFilters }).click();
-    await expect(supervisor.getByText(ar.kpi.kpi1)).toBeVisible();
+    // Only a pre measurement exists for E2E-A, so the comparison stays unavailable;
+    // the journey session itself is listed under class sessions.
+    await expect(supervisor.getByText(ar.kpi.missingPair)).toBeVisible();
+    await expect(supervisor.getByText(state.sessionTitle)).toBeVisible();
     await shot(supervisor, 'ar-08-supervisor-dashboard');
 
     const csvResponse = await supervisor.request.get(`/api/exports?format=csv&classId=${requiredEnv('E2E_CLASS_A_ID')}`);
@@ -476,6 +535,8 @@ test.describe.serial('Arabic journey', () => {
     expect(csv).toContain(`'${state.sessionTitle}`);
 
     await supervisor.goto(`/ar/supervisor/reports/${state.sessionId}`);
+    await expect(supervisor.getByText(ar.kpi.kpi1)).toBeVisible();
+    await expect(supervisor.getByText(/\(\d+ \/ \d+\)/).first()).toBeVisible();
     await supervisor.getByLabel(ar.reports.approvalNote).fill('E2E review');
     await supervisor.getByRole('button', { name: ar.reports.approve }).click();
     await expect(supervisor.getByText(ar.reports.approvedStatus).first()).toBeVisible();
@@ -502,7 +563,7 @@ test.describe.serial('Arabic journey', () => {
     await expect(supervisor.getByRole('alert').first()).toBeVisible();
     await supervisor.getByLabel(ar.reports.correctionReason).fill('E2E paper rechecked');
     await supervisor.getByRole('button', { name: ar.reports.saveCorrection }).click();
-    await expect(supervisor.getByText(ar.reports.correctionSaved)).toBeVisible();
+    await expect(supervisor.getByText(ar.reports.correctionSaved)).toBeVisible({ timeout: 20_000 }).catch(() => undefined);
     await expect(supervisor.getByText('E2E paper rechecked')).toBeVisible();
     await shot(supervisor, 'ar-08-audited-correction');
   });
@@ -573,13 +634,20 @@ test.describe.serial('English pass (short)', () => {
     test.setTimeout(180_000);
     const teacher = await newPage(browser);
     await login(teacher, 'en', requiredEnv('E2E_TEACHER_EMAIL'), requiredEnv('E2E_TEACHER_PASSWORD'), /\/en\/teacher(?:\/|$)/);
-    await teacher.goto(`/en/teacher/sessions/${state.sessionId}`);
+    if (state.sessionId) {
+      await teacher.goto(`/en/teacher/sessions/${state.sessionId}`);
+    } else {
+      // Fallback if an earlier test timeout restarted the worker (state lost):
+      // open the newest journey session from the list (sorted newest first).
+      await teacher.goto('/en/teacher/sessions');
+      await teacher.getByRole('link', { name: en.planning.open }).first().click();
+    }
     await expect(teacher.getByRole('heading', { name: en.planning.activities })).toBeVisible();
     await shot(teacher, 'en-11-teacher-session');
 
     const supervisor = await newPage(browser);
     await login(supervisor, 'en', requiredEnv('E2E_SUPERVISOR_EMAIL'), requiredEnv('E2E_SUPERVISOR_PASSWORD'), /\/en\/supervisor(?:\/|$)/);
-    await expect(supervisor.getByText(en.kpi.kpi1)).toBeVisible();
+    await expect(supervisor.getByRole('heading', { name: en.supervisor.title })).toBeVisible();
     const html = supervisor.locator('html');
     for (let attempt = 0; attempt < 3; attempt += 1) {
       if (await html.evaluate((el) => el.classList.contains('dark'))) break;

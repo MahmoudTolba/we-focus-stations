@@ -72,16 +72,28 @@ if (sessionIds.length) {
   if (auditError) process.stdout.write('Note: audit_log rows are append-only and were retained (session link cleared by FK).\n');
   await supabase.from('sessions').delete().in('id', sessionIds);
 }
+// Unlink anonymous student profiles first: profiles.student_id is unique and
+// FK-restricts student deletion, and journey joins from earlier runs leave
+// anonymous profiles linked to these students (email filter below misses them).
+const { data: e2eStudents } = await supabase.from('students').select('id').in('class_id', classIds);
+const e2eStudentIds = (e2eStudents ?? []).map((s) => s.id);
+let linkedProfileIds = [];
+if (e2eStudentIds.length) {
+  const { data: linkedProfiles } = await supabase.from('profiles').select('id').in('student_id', e2eStudentIds);
+  linkedProfileIds = (linkedProfiles ?? []).map((p) => p.id);
+  if (linkedProfileIds.length) await supabase.from('profiles').delete().in('id', linkedProfileIds);
+}
 await supabase.from('students').delete().in('class_id', classIds);
 await supabase.from('class_assignments').delete().in('class_id', classIds);
 await supabase.from('classes').delete().in('id', classIds);
 
-// Auth users with the e2e- prefix (profiles cascade from auth deletion).
+// Auth users with the e2e- prefix, plus the anonymous join identities whose
+// profiles were unlinked above (their emails are not e2e-*).
 let deletedUsers = 0;
 for (let page = 1; page <= 20; page += 1) {
   const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
   if (error) break;
-  const targets = data.users.filter((user) => user.email?.startsWith('e2e-'));
+  const targets = data.users.filter((user) => user.email?.startsWith('e2e-') || linkedProfileIds.includes(user.id));
   for (const user of targets) {
     const { error: deleteError } = await supabase.auth.admin.deleteUser(user.id);
     if (!deleteError) deletedUsers += 1;

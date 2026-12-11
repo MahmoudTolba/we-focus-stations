@@ -1,34 +1,39 @@
 import type { AppRole } from '@/lib/auth/authorization';
 
+export type NavIconKey = 'dashboard' | 'classes' | 'students' | 'sessions' | 'reports' | 'exports' | 'users';
+export type NavSectionKey = 'main' | 'manage' | 'insights';
+
 export type NavItem = {
   /** Key inside the `navigation` message namespace. */
   labelKey: string;
   href: string;
+  icon: NavIconKey;
+  section: NavSectionKey;
   /** Match this item only on the exact path (avoids ambiguous prefix wins). */
   exact?: boolean;
 };
 
 const adminItems: NavItem[] = [
-  { labelKey: 'dashboard', href: '/admin' },
-  { labelKey: 'classes', href: '/admin/classes' },
-  { labelKey: 'students', href: '/admin/students' },
+  { labelKey: 'users', href: '/admin', icon: 'users', section: 'main' },
+  { labelKey: 'classes', href: '/admin/classes', icon: 'classes', section: 'manage' },
+  { labelKey: 'students', href: '/admin/students', icon: 'students', section: 'manage' },
 ];
 
 const teacherItems: NavItem[] = [
-  { labelKey: 'dashboard', href: '/teacher', exact: true },
-  { labelKey: 'classes', href: '/teacher/classes' },
-  { labelKey: 'students', href: '/teacher/classes' },
-  { labelKey: 'sessions', href: '/teacher/sessions' },
+  { labelKey: 'dashboard', href: '/teacher', icon: 'dashboard', section: 'main', exact: true },
+  { labelKey: 'classes', href: '/teacher/classes', icon: 'classes', section: 'manage' },
+  { labelKey: 'students', href: '/teacher/classes', icon: 'students', section: 'manage' },
+  { labelKey: 'sessions', href: '/teacher/sessions', icon: 'sessions', section: 'manage' },
 ];
 
 const observerItems: NavItem[] = [
-  { labelKey: 'sessions', href: '/observer' },
+  { labelKey: 'sessions', href: '/observer', icon: 'sessions', section: 'main' },
 ];
 
 const supervisorItems: NavItem[] = [
-  { labelKey: 'dashboard', href: '/supervisor', exact: true },
-  { labelKey: 'reports', href: '/supervisor#sessions' },
-  { labelKey: 'summaryExports', href: '/supervisor/summary' },
+  { labelKey: 'dashboard', href: '/supervisor', icon: 'dashboard', section: 'main', exact: true },
+  { labelKey: 'reports', href: '/supervisor#sessions', icon: 'reports', section: 'insights' },
+  { labelKey: 'summaryExports', href: '/supervisor/summary', icon: 'exports', section: 'insights' },
 ];
 
 export function roleNavItems(role: AppRole): NavItem[] {

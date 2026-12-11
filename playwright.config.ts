@@ -16,6 +16,7 @@ const desktop = { ...devices['Desktop Chrome'] };
 const mobile = { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } };
 
 export default defineConfig({
+  expect: { timeout: 30_000 },
   testDir: './e2e',
   fullyParallel: false,
   workers: 1,

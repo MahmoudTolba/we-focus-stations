@@ -91,6 +91,10 @@ export function StudentLearningContent({ sessionId, phaseKey }: { sessionId: str
       }
       setSubmitted(true);
       requestId.current = '';
+    } catch {
+      // Network/server failure: keep the same client_request_id so the
+      // student's retry is idempotent (NFR-04).
+      showToast('error', t('errors.save_failed'));
     } finally {
       setBusy(false);
     }

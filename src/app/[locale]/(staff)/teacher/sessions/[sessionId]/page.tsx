@@ -95,7 +95,7 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
         ))}
       </ol>;
     })()}
-    <Card id="workflow"><h2 className="mb-3 text-xl font-bold">{t('sessionWorkflow')}</h2><SessionActions sessionId={sessionId} status={data.session.status} approved={!!data.session.approved_at} sources={allSessions ?? []} templates={data.templates} /></Card>
+    <Card id="workflow"><h2 className="mb-3 text-xl font-bold">{t('sessionWorkflow')}</h2><SessionActions sessionId={sessionId} status={data.session.status} approved={!!data.session.approved_at} sources={allSessions ?? []} templates={data.templates} mode={data.session.mode} /></Card>
     {user.role === 'teacher' && ['ready','running'].includes(data.session.status) && <section aria-label={t('joinCode')}><h2 className="mb-3 text-2xl font-bold">{t('joinCode')}</h2><GenerateJoinCodeForm sessionId={sessionId} /></section>}
     <nav className="flex flex-wrap gap-3">{['groups','activities','tests','students','alerts','notes','evidence'].map((key) => <a className="min-h-12 content-center rounded-xl border bg-surface px-4" href={`#${key}`} key={key}>{t(`quick.${key}`)}</a>)}</nav>
     {data.session.mode === 'stations' && <section id="groups" className="space-y-3"><h2 className="text-2xl font-bold">{t('groups')}</h2><GroupPlanner sessionId={sessionId} roster={data.roster} initialGroups={initial} locked={locked} /></section>}

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sidebar redesign: prominent user card with greeting, initials avatar and dropdown menu (profile / password / logout), icon navigation grouped by section, compact footer toolbar with version, and a 72px collapsed rail.
 - Profile display names now come from the user's own account (trimmed name → email local part → “User”), never a role word; profile triggers no longer default to “Student”, and every user can edit their own display name at **My profile**.
 - Light / dark / system theme with a cookie-persisted toggle in every header; semantic design tokens for both themes and forced-light printing.
 - Responsive refinement: collapsible lg sidebar with mobile drawer, truncated breadcrumbs, no horizontal page scroll, fluid display typography, stacked-card tables, and a sticky observer tap header.

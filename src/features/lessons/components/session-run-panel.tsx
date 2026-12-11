@@ -41,6 +41,9 @@ export function SessionRunPanel({ sessionId, mode, sessionStatus, approved, init
   const remainingMs = state ? calculateRemainingMs(state, mode, clientNow, offsetMs) : null;
 
   useEffect(() => {
+    // Re-arm the auto-advance guard whenever time remains again (e.g. after a
+    // clock correction), otherwise a failed first attempt would block retries.
+    if (state && remainingMs != null && remainingMs > 0) automaticAdvance.current = null;
     if (!state || remainingMs !== 0 || state.paused_at || state.phase === 'transition' || state.phase === 'finished') return;
     const attemptKey = `${state.updated_at}:${state.phase}:${state.round ?? ''}`;
     if (automaticAdvance.current === attemptKey) return;

@@ -56,7 +56,7 @@ export async function correctScoreAction(input: unknown): Promise<ActionResult<{
   if (!session) return { ok: false, error: 'permission_denied' };
   if (!session.approved_at) return { ok: false, error: 'not_available' };
 
-  const callRpc = supabase.rpc as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code: string } | null }>;
+  const callRpc = supabase.rpc.bind(supabase) as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code: string } | null }>;
   const { data, error } = await callRpc('correct_approved_score', {
     p_assessment_id: parsed.data.assessmentId,
     p_student_id: parsed.data.studentId,

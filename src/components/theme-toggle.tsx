@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { nextThemeMode, parseThemeCookie, resolveTheme, THEME_COOKIE_NAME, themeCookieValue, type ThemeMode } from '@/lib/theme';
 
-function SunIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg>;
+function SunIcon({ className = 'size-6' }: { className?: string }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg>;
 }
-function MoonIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>;
+function MoonIcon({ className = 'size-6' }: { className?: string }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>;
 }
-function MonitorIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg>;
+function MonitorIcon({ className = 'size-6' }: { className?: string }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg>;
 }
 
 function readCookieMode(): ThemeMode {
@@ -19,7 +19,7 @@ function readCookieMode(): ThemeMode {
   return parseThemeCookie(match ? decodeURIComponent(match[1]) : null);
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const t = useTranslations('common');
   const [mode, setMode] = useState<ThemeMode>(() => (typeof document === 'undefined' ? 'system' : readCookieMode()));
 
@@ -39,9 +39,9 @@ export function ThemeToggle() {
       onClick={cycle}
       aria-label={`${t('themeLabel')}: ${modeLabel}`}
       title={`${t('themeLabel')}: ${modeLabel}`}
-      className="flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-line bg-surface text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:focus-visible:outline-brand-300"
+      className={`flex items-center justify-center rounded-xl border border-line bg-surface text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:focus-visible:outline-brand-300 ${compact ? 'size-10 min-h-10 min-w-10' : 'min-h-12 min-w-12'}`}
     >
-      {mode === 'light' ? <SunIcon /> : mode === 'dark' ? <MoonIcon /> : <MonitorIcon />}
+      {mode === 'light' ? <SunIcon className={compact ? 'size-5' : 'size-6'} /> : mode === 'dark' ? <MoonIcon className={compact ? 'size-5' : 'size-6'} /> : <MonitorIcon className={compact ? 'size-5' : 'size-6'} />}
     </button>
     <span aria-live="polite" className="sr-only">{`${t('themeLabel')}: ${modeLabel}`}</span>
   </>;

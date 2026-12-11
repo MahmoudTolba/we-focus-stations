@@ -63,8 +63,25 @@ export async function transitionSessionAction(input: unknown): Promise<Result<{ 
   if (readError || !current) return { ok: false, error: 'source_unavailable' };
   if (user.role === 'teacher' && current.teacher_id !== user.id) return { ok: false, error: 'permission_denied' };
   if (current.approved_at || !canTransition(current.status, parsed.data.status)) return { ok: false, error: current.approved_at ? 'session_locked' : 'invalid_transition' };
-  const { error } = await supabase.from('sessions').update({ status: parsed.data.status }).eq('id', parsed.data.sessionId).eq('status', current.status).is('approved_at', null);
-  if (error) return { ok: false, error: 'save_failed' };
+  // Live transitions (running/finished) must go through the timer RPC: the
+  // DB guard rejects direct status updates for those states (Task H3 fix).
+  if (parsed.data.status === 'ready') {
+    const { error } = await supabase.from('sessions').update({ status: parsed.data.status }).eq('id', parsed.data.sessionId).eq('status', current.status).is('approved_at', null);
+    if (error) return { ok: false, error: 'save_failed' };
+  } else {
+    const callTimerRpc = supabase.rpc.bind(supabase) as unknown as (
+      name: 'transition_session_timer',
+      args: { p_session_id: string; p_action: string; p_station_minutes: number | null; p_reason: string | null },
+    ) => Promise<{ error: { code: string } | null }>;
+    const { error } = await callTimerRpc('transition_session_timer', {
+      p_session_id: parsed.data.sessionId,
+      p_action: parsed.data.status === 'running' ? 'start' : 'finish',
+      // Default station length for detail-page starts; the run page can adjust it.
+      p_station_minutes: parsed.data.status === 'running' ? 7 : null,
+      p_reason: null,
+    });
+    if (error) return { ok: false, error: error.code === '23514' ? 'invalid_transition' : 'save_failed' };
+  }
   revalidatePath('/teacher'); revalidatePath('/teacher/sessions'); revalidatePath(`/teacher/sessions/${parsed.data.sessionId}`);
   return { ok: true, data: { status: parsed.data.status } };
 }
@@ -74,7 +91,8 @@ export async function assignGroupsAction(input: unknown): Promise<Result<null>> 
   if (!parsed.success) return { ok: false, error: 'invalid_input' };
   await requireRole('teacher', 'admin');
   const supabase = await createClient();
-  const callGroupRpc = supabase.rpc as unknown as (name: 'set_session_groups', args: { p_session_id: string; p_groups: { name: 'A' | 'B' | 'C'; students: string[] }[] }) => Promise<{ error: { code: string } | null }>;
+  // Bind: an extracted supabase.rpc reference loses `this` (supabase-js reads this.rest).
+  const callGroupRpc = supabase.rpc.bind(supabase) as unknown as (name: 'set_session_groups', args: { p_session_id: string; p_groups: { name: 'A' | 'B' | 'C'; students: string[] }[] }) => Promise<{ error: { code: string } | null }>;
   const { error } = await callGroupRpc('set_session_groups', { p_session_id: parsed.data.sessionId, p_groups: parsed.data.groups.map(({ name, studentIds }) => ({ name, students: studentIds })) });
   if (error) return { ok: false, error: error.code === '42501' ? 'session_locked' : 'save_failed' };
   revalidatePath(`/teacher/sessions/${parsed.data.sessionId}`);
@@ -304,7 +322,7 @@ export async function saveQuickEntryRowAction(input: unknown): Promise<Result<{ 
   }
 
   if (parsed.data.score !== null && parsed.data.assessmentId) {
-    const callRpc = supabase.rpc as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code: string } | null }>;
+    const callRpc = supabase.rpc.bind(supabase) as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code: string } | null }>;
     const { error } = await callRpc('record_paper_assessment_result', {
       p_assessment_id: parsed.data.assessmentId,
       p_student_id: parsed.data.studentId,

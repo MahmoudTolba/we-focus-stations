@@ -7,13 +7,13 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { logoutAction } from '../actions';
 
-export function LogoutButton() {
+export function LogoutButton({ className = '' }: { className?: string }) {
   const locale = useLocale();
   const t = useTranslations('navigation');
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const { showToast } = useToast();
-  return <Button variant="secondary" disabled={pending} onClick={async () => {
+  return <Button variant="secondary" className={`whitespace-nowrap ${className}`} disabled={pending} onClick={async () => {
     setPending(true);
     const result = await logoutAction(locale);
     if (!result.ok) { setPending(false); showToast('error'); return; }

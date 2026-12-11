@@ -18,6 +18,18 @@ describe('role-based navigation items', () => {
     expect(activeNavHref('/ar/unknown', 'teacher')).toBeNull();
   });
 
+  it('gives every item an icon key and a section', () => {
+    for (const role of ['admin', 'teacher', 'observer', 'supervisor'] as const) {
+      for (const item of roleNavItems(role)) {
+        expect(item.icon).toMatch(/^(dashboard|classes|students|sessions|reports|exports|users)$/);
+        expect(['main', 'manage', 'insights']).toContain(item.section);
+      }
+    }
+    expect(roleNavItems('admin')[0]).toMatchObject({ labelKey: 'users', icon: 'users', section: 'main' });
+    expect(roleNavItems('supervisor').map((i) => i.icon)).toEqual(['dashboard', 'reports', 'exports']);
+    expect(roleNavItems('supervisor').map((i) => i.section)).toEqual(['main', 'insights', 'insights']);
+  });
+
   it('reads the sidebar collapse cookie conservatively', () => {
     expect(parseSidebarCollapsed('collapsed')).toBe(true);
     expect(parseSidebarCollapsed('expanded')).toBe(false);

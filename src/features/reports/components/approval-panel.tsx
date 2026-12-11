@@ -65,7 +65,7 @@ export function ApprovalPanel({ sessionId, approved, assessmentId, students }: {
     </form>;
   }
 
-  return <form onSubmit={submitCorrection} className="grid gap-3 rounded-2xl border border-line p-4 md:grid-cols-2">
+  return <form noValidate onSubmit={submitCorrection} className="grid gap-3 rounded-2xl border border-line p-4 md:grid-cols-2">
     <p className="font-semibold md:col-span-2">{t('approvedStatus')}</p>
     <label className="space-y-1"><span>{t('correctionStudent')}</span>
       <Select name="studentId" required defaultValue="">

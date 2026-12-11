@@ -17,7 +17,7 @@ export async function runTimerAction(input: unknown): Promise<TimerActionResult>
   if (sessionError || !session) return { ok: false, error: 'forbidden' };
 
   const action = parsed.data as TimerActionInput;
-  const rpc = supabase.rpc as unknown as (
+  const rpc = supabase.rpc.bind(supabase) as unknown as (
     name: 'transition_session_timer',
     args: { p_session_id: string; p_action: string; p_station_minutes: number | null; p_reason: string | null },
   ) => Promise<{ data: { server_now?: string } | null; error: { code: string } | null }>;

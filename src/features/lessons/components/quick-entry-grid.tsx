@@ -109,7 +109,7 @@ function QuickEntryRow({ sessionId, student, assessmentId, initialAttendance, in
   }
 
   const boolDefault = (value: boolean | null | undefined) => (value == null ? '' : String(value));
-  return <form onSubmit={submit} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
+  return <form noValidate onSubmit={submit} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
     <span className="font-semibold sm:col-span-2 lg:col-span-1">{student.code} · {student.display_name}</span>
     <label className="space-y-1"><span className="text-sm">{t('attendance')}</span>
       <Select name="attendance" aria-label={`${t('attendance')} ${student.code}`} value={attendance} disabled={disabled}
