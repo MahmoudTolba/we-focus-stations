@@ -47,7 +47,7 @@ export function QualitativeNotes({ sessionId, students, notes, readOnly = false 
   }
 
   return <div className="space-y-4">
-    {!readOnly && <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-slate-200 p-4 md:grid-cols-2">
+    {!readOnly && <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-line p-4 md:grid-cols-2">
       <label className="space-y-1"><span>{t('axisLabel')}</span>
         <Select name="axis" required defaultValue="focus">
           {axes.map((axis) => <option key={axis} value={axis}>{t(`axis.${axis}`)}</option>)}
@@ -68,10 +68,10 @@ export function QualitativeNotes({ sessionId, students, notes, readOnly = false 
         </Select>
       </label>
       <label className="space-y-1 md:col-span-2"><span>{t('observed')}</span>
-        <textarea name="observed" required maxLength={2000} className="min-h-20 w-full rounded-xl border border-slate-300 p-3" />
+        <textarea name="observed" required maxLength={2000} className="min-h-20 w-full rounded-xl border border-line p-3" />
       </label>
       <label className="space-y-1 md:col-span-2"><span>{t('interpretation')}</span>
-        <textarea name="interpretation" required maxLength={2000} className="min-h-20 w-full rounded-xl border border-slate-300 p-3" />
+        <textarea name="interpretation" required maxLength={2000} className="min-h-20 w-full rounded-xl border border-line p-3" />
       </label>
       <div><Button disabled={busy}>{busy ? t('saving') : t('save')}</Button></div>
     </form>}
@@ -93,18 +93,18 @@ export function QualitativeNotes({ sessionId, students, notes, readOnly = false 
 
     <div className="space-y-2">
       {filtered.map((note) => (
-        <article key={note.id} className="rounded-xl border border-slate-200 p-3">
+        <article key={note.id} className="rounded-xl border border-line p-3">
           <p className="flex flex-wrap items-center gap-2 font-semibold">
             <Badge>{t(`axis.${note.axis}`)}</Badge>
             {note.student_code && <span>{note.student_code}</span>}
             {note.station && <span>· {t(note.station === 'digital' ? 'stationDigital' : note.station === 'movement' ? 'stationMovement' : 'stationWriting')}</span>}
-            <span className="text-sm font-normal text-slate-600">{note.created_at.slice(0, 10)}</span>
+            <span className="text-sm font-normal text-muted">{note.created_at.slice(0, 10)}</span>
           </p>
           <p className="mt-2 whitespace-pre-wrap"><strong>{t('observed')}:</strong> {note.observed}</p>
           <p className="whitespace-pre-wrap"><strong>{t('interpretation')}:</strong> {note.interpretation}</p>
         </article>
       ))}
-      {!filtered.length && <p className="text-slate-600">{t('noNotes')}</p>}
+      {!filtered.length && <p className="text-muted">{t('noNotes')}</p>}
     </div>
   </div>;
 }

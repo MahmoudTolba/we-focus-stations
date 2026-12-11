@@ -24,8 +24,8 @@ export default async function SessionRunPage({ params }: { params: Promise<{ ses
   const t = await getTranslations('timer');
   const pt = await getTranslations('planning');
   const ct = await getTranslations('common');
-  return <main className="space-y-5"><Breadcrumbs ariaLabel={ct('breadcrumb')} items={[{ label: pt('sessions'), href: '/teacher/sessions' }, { label: session.lesson_title, href: `/teacher/sessions/${session.id}` }, { label: t('controlPanel') }]} /><PageHeader title={session.lesson_title} description={t('controlPanel')} actions={<Link className="inline-flex min-h-12 items-center rounded-xl border bg-white px-4 font-semibold" href={`/display/${session.id}`}>{t('openDisplay')}</Link>} />
+  return <main className="space-y-5"><Breadcrumbs ariaLabel={ct('breadcrumb')} items={[{ label: pt('sessions'), href: '/teacher/sessions' }, { label: session.lesson_title, href: `/teacher/sessions/${session.id}` }, { label: t('controlPanel') }]} /><PageHeader title={session.lesson_title} description={t('controlPanel')} actions={<Link className="inline-flex min-h-12 items-center rounded-xl border bg-surface px-4 font-semibold" href={`/display/${session.id}`}>{t('openDisplay')}</Link>} />
     <Card><SessionRunPanel sessionId={sessionId} mode={session.mode} sessionStatus={session.status} approved={!!session.approved_at} initialState={state} initialRotations={rotations ?? []} groups={(groups ?? []).map((group) => ({ ...group, memberCount: (members ?? []).filter((member) => member.group_id === group.id).length }))} /></Card>
-    {session.approved_at && <p className="text-amber-800">{t('approvedLocked')}</p>}
+    {session.approved_at && <p className="text-warning-700">{t('approvedLocked')}</p>}
   </main>;
 }

@@ -7,6 +7,11 @@
     "home": "الرئيسية",
     "changelog": "سجل التحديثات",
     "breadcrumb": "مسار التنقل",
+    "skipToContent": "تخطَّ إلى المحتوى الرئيسي",
+    "themeLabel": "المظهر",
+    "themeLight": "فاتح",
+    "themeDark": "داكن",
+    "themeSystem": "حسب النظام",
     "errorTitle": "حدث خطأ غير متوقع",
     "errorMessage": "تعذر تحميل هذه الصفحة. حاول مرة أخرى.",
     "tryAgain": "حاول مرة أخرى",
@@ -81,6 +86,8 @@
     "reports": "التقارير",
     "summaryExports": "الملخص والتصدير",
     "closeMenu": "إغلاق القائمة",
+    "collapseSidebar": "طي الشريط الجانبي",
+    "expandSidebar": "توسيع الشريط الجانبي",
     "userMenu": "قائمة المستخدم"
   },
   "roles": {

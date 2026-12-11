@@ -40,9 +40,9 @@ export function QuestionBuilder({ parentId, parentType, initialQuestions }: {
     if (result.ok) router.refresh();
   }
   const pointsTotal = questions.reduce((sum, question) => sum + Number(question.points || 0), 0);
-  return <section className="space-y-4 rounded-xl border border-slate-200 p-4">
+  return <section className="space-y-4 rounded-xl border border-line p-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><h4 className="font-bold">{t('questionBuilder')}</h4>{parentType === 'assessment' && <p>{t('pointsTotal', { total: pointsTotal })}</p>}</div>
-    {questions.map((question, index) => <fieldset key={index} className="grid gap-3 rounded-xl bg-slate-50 p-4 md:grid-cols-2">
+    {questions.map((question, index) => <fieldset key={index} className="grid gap-3 rounded-xl bg-surface-muted p-4 md:grid-cols-2">
       <legend className="font-semibold">{t('question')} {index + 1}</legend>
       <label className="space-y-1"><span>{t('questionType')}</span><Select value={question.type} onChange={(event) => {
         const type = event.target.value as QuestionDraft['type'];
@@ -58,6 +58,6 @@ export function QuestionBuilder({ parentId, parentType, initialQuestions }: {
       <label className="space-y-1"><span>{t('points')}</span><Input type="number" min="0" max="10" step="0.5" value={question.points} onChange={(event) => update(index, { points: Number(event.target.value) })} /></label>
       <Button variant="ghost" type="button" onClick={() => setQuestions((current) => current.filter((_, itemIndex) => itemIndex !== index))}>{t('removeQuestion')}</Button>
     </fieldset>)}
-    <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => setQuestions((current) => [...current, { type: 'mcq', body: '', options: ['Option 1', 'Option 2'], correct_answer: 'Option 1', feedback: '', points: parentType === 'assessment' ? 1 : 1 }])}>{t('addQuestion')}</Button><Button type="button" disabled={busy} onClick={save}>{busy ? t('saving') : t('saveQuestions')}</Button></div>
+    <div className="sticky bottom-0 z-10 flex flex-wrap gap-2 rounded-xl border border-line bg-surface/95 py-3 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:py-0 sm:backdrop-blur-0"><Button type="button" variant="secondary" onClick={() => setQuestions((current) => [...current, { type: 'mcq', body: '', options: ['Option 1', 'Option 2'], correct_answer: 'Option 1', feedback: '', points: parentType === 'assessment' ? 1 : 1 }])}>{t('addQuestion')}</Button><Button type="button" disabled={busy} onClick={save}>{busy ? t('saving') : t('saveQuestions')}</Button></div>
   </section>;
 }

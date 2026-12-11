@@ -20,7 +20,7 @@ export function Tabs({ tabs, ariaLabel }: { tabs: TabDef[]; ariaLabel: string })
           aria-selected={selected}
           aria-controls={`panel-${tab.id}`}
           onClick={() => setActiveId(tab.id)}
-          className={`flex min-h-12 items-center rounded-xl px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${selected ? 'bg-brand-800 text-white' : 'border border-slate-300 bg-surface text-ink hover:bg-slate-50'}`}
+          className={`flex min-h-12 items-center rounded-xl px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${selected ? 'bg-brand-800 text-white' : 'border border-line bg-surface text-ink hover:bg-surface-muted'}`}
         >
           {tab.label}
         </button>;

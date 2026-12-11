@@ -41,6 +41,13 @@ export function roleNavItems(role: AppRole): NavItem[] {
   }
 }
 
+export const SIDEBAR_COOKIE_NAME = 'sidebar';
+
+/** Collapsed only when the persisted cookie value is exactly "collapsed". */
+export function parseSidebarCollapsed(value: string | null | undefined): boolean {
+  return value === 'collapsed';
+}
+
 /** Longest matching item wins; exact items only match their full path. */
 export function activeNavHref(pathname: string, role: AppRole): string | null {
   const clean = pathname.replace(/^\/(ar|en)(?=\/|$)/, '') || '/';

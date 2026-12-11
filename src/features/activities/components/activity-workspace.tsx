@@ -58,16 +58,16 @@ export function ActivityWorkspace({ sessionId, activities, attempts, participati
     {stations.map((station) => {
       const activity = byStation.get(station);
       const stationAttempts = attempts.filter((attempt) => attempt.activity_id === activity?.id);
-      return <section className="space-y-4 rounded-2xl border border-slate-200 p-4" key={station}>
+      return <section className="space-y-4 rounded-2xl border border-line p-4" key={station}>
         <h3 className="text-xl font-bold">{t(`stations.${station}`)}</h3>
         <form className="grid gap-3 md:grid-cols-2" onSubmit={(event) => saveActivity(event, station)}>
           <label className="space-y-1"><span>{t('title')}</span><Input name="title" defaultValue={activity?.title ?? ''} required maxLength={160} disabled={locked} /></label>
           <label className="space-y-1"><span>{t('duration')}</span><Input name="durationMin" type="number" min="1" max="60" defaultValue={activity?.duration_min ?? 7} required disabled={locked} /></label>
-          <label className="space-y-1 md:col-span-2"><span>{t('instructions')}</span><textarea className="min-h-24 w-full rounded-xl border border-slate-300 p-3" name="instructions" defaultValue={activity?.instructions ?? ''} required maxLength={5000} disabled={locked} /></label>
-          <label className="space-y-1"><span>{t('materials')}</span><textarea className="min-h-20 w-full rounded-xl border border-slate-300 p-3" name="materials" defaultValue={activity?.materials ?? ''} maxLength={3000} disabled={locked} /></label>
+          <label className="space-y-1 md:col-span-2"><span>{t('instructions')}</span><textarea className="min-h-24 w-full rounded-xl border border-line p-3" name="instructions" defaultValue={activity?.instructions ?? ''} required maxLength={5000} disabled={locked} /></label>
+          <label className="space-y-1"><span>{t('materials')}</span><textarea className="min-h-20 w-full rounded-xl border border-line p-3" name="materials" defaultValue={activity?.materials ?? ''} maxLength={3000} disabled={locked} /></label>
           {station === 'movement' && <>
-            <label className="space-y-1"><span>{t('steps')}</span><textarea className="min-h-20 w-full rounded-xl border border-slate-300 p-3" name="steps" defaultValue={activity?.steps ?? ''} maxLength={5000} disabled={locked} /></label>
-            <label className="space-y-1 md:col-span-2"><span>{t('safetyRules')}</span><textarea className="min-h-20 w-full rounded-xl border border-slate-300 p-3" name="safetyRules" defaultValue={activity?.safety_rules ?? ''} maxLength={3000} disabled={locked} /></label>
+            <label className="space-y-1"><span>{t('steps')}</span><textarea className="min-h-20 w-full rounded-xl border border-line p-3" name="steps" defaultValue={activity?.steps ?? ''} maxLength={5000} disabled={locked} /></label>
+            <label className="space-y-1 md:col-span-2"><span>{t('safetyRules')}</span><textarea className="min-h-20 w-full rounded-xl border border-line p-3" name="safetyRules" defaultValue={activity?.safety_rules ?? ''} maxLength={3000} disabled={locked} /></label>
           </>}
           {station !== 'movement' && <><input type="hidden" name="steps" value={activity?.steps ?? ''} /><input type="hidden" name="safetyRules" value={activity?.safety_rules ?? ''} /></>}
           <label className="space-y-1"><span>{t('externalUrl')}</span><Input name="externalUrl" type="url" defaultValue={activity?.external_url ?? ''} placeholder="https://" disabled={locked} /></label>
@@ -76,7 +76,7 @@ export function ActivityWorkspace({ sessionId, activities, attempts, participati
           {!locked && <div className="md:col-span-2"><Button disabled={busy === `activity-${station}`}>{busy === `activity-${station}` ? t('saving') : t('saveActivity')}</Button></div>}
         </form>
 
-        {activity && <div className="space-y-4 border-t border-slate-200 pt-4">
+        {activity && <div className="space-y-4 border-t border-line pt-4">
           {station !== 'movement' && <QuestionBuilder key={`${activity.id}:${activity.questions.map((question) => question.id).join(',')}`} parentId={activity.id} parentType="activity" initialQuestions={activity.questions} />}
           {station === 'digital' && !locked && activity.questions.length === 0 && <Button variant="secondary" onClick={async () => {
             const result = await seedParticleQuestionsAction({ activityId: activity.id });
@@ -90,9 +90,9 @@ export function ActivityWorkspace({ sessionId, activities, attempts, participati
           {station === 'movement' && <div className="space-y-2"><h4 className="font-semibold">{t('movementParticipation')}</h4><p>{activity.steps}</p><p>{t('safetyRules')}: {activity.safety_rules}</p>
             <MovementParticipationPanel activityId={activity.id} presentStudents={presentStudents} participation={participation.filter((row) => row.activity_id === activity.id)} disabled={resultsLocked} />
           </div>}
-          {station === 'writing' && <p className="text-sm text-slate-600">{t('writingReviewNotice')}</p>}
+          {station === 'writing' && <p className="text-sm text-muted">{t('writingReviewNotice')}</p>}
           {station === 'digital' && activity.kahoot_url && !resultsLocked && presentStudents.length > 0 && <section className="space-y-2"><h4 className="font-semibold">{t('kahootResults')}</h4>{presentStudents.map((student) => <KahootResultForm key={student.id} activityId={activity.id} student={student} initialScore={stationAttempts.find((attempt) => attempt.student_id === student.id && attempt.source === 'kahoot_manual')?.score ?? null} />)}</section>}
-          {stationAttempts.length > 0 && <section className="space-y-2"><h4 className="font-semibold">{t('studentResponses')}</h4>{stationAttempts.map((attempt) => <article key={attempt.id} className="space-y-2 rounded-xl bg-slate-50 p-3"><p className="font-semibold">{attempt.student_code} · {attempt.display_name}{attempt.source === 'kahoot_manual' ? ` · ${t('kahootManual')}` : ''}</p>
+          {stationAttempts.length > 0 && <section className="space-y-2"><h4 className="font-semibold">{t('studentResponses')}</h4>{stationAttempts.map((attempt) => <article key={attempt.id} className="space-y-2 rounded-xl bg-surface-muted p-3"><p className="font-semibold">{attempt.student_code} · {attempt.display_name}{attempt.source === 'kahoot_manual' ? ` · ${t('kahootManual')}` : ''}</p>
             {Object.entries(attempt.answers).map(([questionId, answer]) => <p key={questionId}>{activity.questions.find((question) => question.id === questionId)?.body}: {answer}</p>)}
             {attempt.status === 'submitted' && !resultsLocked && attempt.source !== 'kahoot_manual' && <ActivityGradeForm submissionId={attempt.id} minimum={attempt.auto_score} />}
             {attempt.score !== null && <Badge>{t('scoreLabel', { score: attempt.score })}</Badge>}
@@ -118,7 +118,7 @@ function MovementParticipationForm({ activityId, student, initial, disabled }: {
     setBusy(false); showToast(result.ok ? 'success' : 'error', t(result.ok ? 'participationSaved' : `errors.${result.error}`));
     if (result.ok) router.refresh();
   }
-  return <form className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-4" onSubmit={submit}>
+  return <form className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-4" onSubmit={submit}>
     <span className="self-center font-semibold">{student.code} · {student.display_name}</span>
     <label className="space-y-1"><span>{t('participation')}</span><Select name="participated" defaultValue={initial?.participated ? 'true' : 'false'} disabled={disabled}><option value="true">{t('participated')}</option><option value="false">{t('notParticipated')}</option></Select></label>
     <label className="space-y-1"><span>{t('notes')}</span><Input name="notes" defaultValue={initial?.notes ?? ''} maxLength={2000} disabled={disabled} /></label>
@@ -137,10 +137,10 @@ function KahootResultForm({ activityId, student, initialScore }: { activityId: s
     setBusy(false); showToast(result.ok ? 'success' : 'error', t(result.ok ? 'resultSaved' : `errors.${result.error}`));
     if (result.ok) { requestId.current = ''; router.refresh(); }
   }
-  return <form className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-4" onSubmit={submit}>
+  return <form className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-4" onSubmit={submit}>
     <span className="self-center font-semibold">{student.code} · {student.display_name}</span>
     <label className="space-y-1"><span>{t('scoreOutOfTen')}</span><Input name="score" type="number" min="0" max="10" step="0.5" defaultValue={initialScore ?? ''} required /></label>
-    <span className="self-center text-sm text-slate-600">{t('kahootManual')}</span>
+    <span className="self-center text-sm text-muted">{t('kahootManual')}</span>
     <Button variant="secondary" disabled={busy}>{t('saveResult')}</Button>
   </form>;
 }

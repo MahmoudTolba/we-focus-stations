@@ -37,9 +37,9 @@ export function StudentLiveSession({ sessionId, mode, groupId, initialState, ini
     {state?.round && mode === 'stations' && <p className="text-lg">{timerT('round', { number: state.round })}</p>}
     {mode === 'stations' ? <div className="rounded-2xl bg-brand-50 p-6 text-center dark:bg-white/10"><p className="text-lg font-semibold">{t('currentStation')}</p><p className="mt-1 text-4xl font-bold sm:text-5xl">{rotation ? timerT(`station.${rotation.station}`) : t('waitingForTeacher')}</p></div> : <p className="rounded-2xl bg-brand-50 p-6 text-center text-3xl font-semibold dark:bg-white/10">{timerT('traditionalLesson')}</p>}
     {remaining !== null && state?.phase !== 'finished' && !movementActivity && <p className="text-center font-mono text-6xl font-bold tabular-nums sm:text-7xl" dir="ltr">{formatClock(remaining)}</p>}
-    {state?.phase === 'transition' && <p className="rounded-xl border-2 border-teal-800 p-4 text-lg font-bold"><span aria-hidden="true">↔　</span>{timerT('transitionMessage')}</p>}
-    {movementActivity && <p className="rounded-xl border-2 border-amber-700 p-4 text-lg font-bold"><span aria-hidden="true">🏃　</span>{t('movementDeviceReminder')}</p>}
-    {state?.phase === 'station' && rotation && !movementActivity && <div className="border-t border-slate-200 pt-4"><p className="font-semibold">{t('activity')}</p><p className="mt-1">{t('activityPlaceholder')}</p></div>}
+    {state?.phase === 'transition' && <p className="rounded-xl border-2 border-brand-800 p-4 text-lg font-bold"><span aria-hidden="true">↔　</span>{timerT('transitionMessage')}</p>}
+    {movementActivity && <p className="rounded-xl border-2 border-warning-700 p-4 text-lg font-bold"><span aria-hidden="true">🏃　</span>{t('movementDeviceReminder')}</p>}
+    {state?.phase === 'station' && rotation && !movementActivity && <div className="border-t border-line pt-4"><p className="font-semibold">{t('activity')}</p><p className="mt-1">{t('activityPlaceholder')}</p></div>}
     {!state && <Badge>{t('waitingForTeacher')}</Badge>}
   </Card>
   {/* Movement shows a read-only prompt (steps/tools/safety); no input is taken. */}

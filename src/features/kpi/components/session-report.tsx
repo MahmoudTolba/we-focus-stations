@@ -34,19 +34,19 @@ export async function SessionReport({ data }: { data: SessionReportData }) {
 
   return <div className="space-y-5">
     <Card>
-      <p className="text-sm font-semibold text-teal-800">{appName(locale)} · {schoolName(locale)}</p>
+      <p className="text-sm font-semibold text-brand-800">{appName(locale)} · {schoolName(locale)}</p>
       <h1 className="text-3xl font-bold">{t('reportTitle')}</h1>
-      <p className="mt-2 text-slate-600">{data.session.lesson_title} · {fmt.dateTime(new Date(`${data.session.session_date}T00:00:00`), { dateStyle: 'medium' })}</p>
+      <p className="mt-2 text-muted">{data.session.lesson_title} · {fmt.dateTime(new Date(`${data.session.session_date}T00:00:00`), { dateStyle: 'medium' })}</p>
     </Card>
 
     <Card className="space-y-3">
       <h2 className="text-xl font-bold">{t('kpiSection')}</h2>
-      {data.missing.attendance && <p role="alert" className="rounded-xl border border-amber-700 p-3 font-semibold">{t('missingAttendance')}</p>}
+      {data.missing.attendance && <p role="alert" className="rounded-xl border border-warning-700 p-3 font-semibold">{t('missingAttendance')}</p>}
       <div className="overflow-x-auto"><table className="w-full text-start">
         <thead><tr><th className="p-2">{t('indicator')}</th><th className="p-2">{t('value')}</th><th className="p-2">{t('fraction')}</th></tr></thead>
         <tbody>
           {kpiRows.map((row) => (
-            <tr key={row.label} className="border-t border-slate-200">
+            <tr key={row.label} className="border-t border-line">
               <td className="p-2 font-semibold">{row.label}</td>
               <td className="p-2 text-lg"><KpiValue fmt={fmt} notAvailableLabel={ct('notAvailable')} kpi={row.kpi} unit={row.unit} /></td>
               <td className="p-2"><span dir="ltr">({num(row.kpi.numerator)} / {num(row.kpi.denominator)})</span> · {row.denLabel}</td>
@@ -62,9 +62,9 @@ export async function SessionReport({ data }: { data: SessionReportData }) {
         ? <p className="font-semibold">{t('approvedStatus')} · {fmt.dateTime(new Date(data.session.approved_at), { dateStyle: 'medium', timeStyle: 'short' })}</p>
         : <p>{t('notApproved')}</p>}
       {data.approvals.map((approval, index) => (
-        <p key={index}><Badge>{approval.decision === 'approved' ? t('approvedStatus') : t('rejectedStatus')}</Badge> <span className="text-sm text-slate-600">{fmt.dateTime(new Date(approval.created_at), { dateStyle: 'medium' })}</span>{approval.note ? ` · ${approval.note}` : ''}</p>
+        <p key={index}><Badge>{approval.decision === 'approved' ? t('approvedStatus') : t('rejectedStatus')}</Badge> <span className="text-sm text-muted">{fmt.dateTime(new Date(approval.created_at), { dateStyle: 'medium' })}</span>{approval.note ? ` · ${approval.note}` : ''}</p>
       ))}
-      {!!data.auditHistory.length && <div className="space-y-1 border-t border-slate-200 pt-2">
+      {!!data.auditHistory.length && <div className="space-y-1 border-t border-line pt-2">
         <h3 className="font-bold">{t('auditHistory')}</h3>
         {data.auditHistory.map((entry) => {
           const oldScore = (entry.old as { score?: unknown } | null)?.score;
@@ -93,7 +93,7 @@ export async function SessionReport({ data }: { data: SessionReportData }) {
         <div className="overflow-x-auto"><table className="w-full text-start">
           <thead><tr><th className="p-2">{t('studentCode')}</th><th className="p-2">{t('scoreLabel')}</th></tr></thead>
           <tbody>{data.scoreRows.map((row) => (
-            <tr key={row.studentId} className="border-t border-slate-200">
+            <tr key={row.studentId} className="border-t border-line">
               <td className="p-2" dir="ltr">{row.code}</td>
               <td className="p-2"><span dir="ltr">{num(row.score)}/10</span></td>
             </tr>
@@ -118,7 +118,7 @@ export async function SessionReport({ data }: { data: SessionReportData }) {
         <Badge>{rt('outsideAlerts')}: <span dir="ltr">{num(data.alertSummary.outside)}</span></Badge>
       </div>
       {data.alerts.map((alert) => (
-        <article key={alert.id} className="rounded-xl border border-slate-200 p-3">
+        <article key={alert.id} className="rounded-xl border border-line p-3">
           <p className="flex flex-wrap items-center gap-2 font-semibold">
             <span dir="ltr">{alert.at_time.slice(0, 8)}</span>
             <span>{alert.is_group ? rt('group') : `${rt('student')}: ${alert.student_code ?? '—'}`}</span>
@@ -127,7 +127,7 @@ export async function SessionReport({ data }: { data: SessionReportData }) {
           <p className="mt-1 whitespace-pre-wrap">{alert.reason}</p>
         </article>
       ))}
-      {!data.alerts.length && <p className="text-slate-600">{rt('noAlerts')}</p>}
+      {!data.alerts.length && <p className="text-muted">{rt('noAlerts')}</p>}
     </Card>
   </div>;
 }

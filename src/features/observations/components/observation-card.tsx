@@ -79,6 +79,7 @@ export function ObservationCard({ sessionId, slots, students, initialValues }: {
   const activeSlot = slots.find((slot) => slot.id === activeSlotId) ?? slots[0];
 
   return <div className="space-y-4">
+    <div className="sticky top-16 z-30 -mx-1 space-y-3 rounded-2xl bg-surface/95 px-1 py-2 backdrop-blur lg:top-0">
     <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
       <span className="font-semibold">{t('syncStatus')}:</span>
       <span>{status === 'saving' ? t('syncSaving') : status === 'error' ? t('syncError') : status === 'saved' ? t('syncSaved') : pendingCount ? t('syncPending', { count: pendingCount }) : t('syncIdle')}</span>
@@ -92,12 +93,13 @@ export function ObservationCard({ sessionId, slots, students, initialValues }: {
 
     {!!slots.length && <div className="flex flex-wrap gap-2" role="group" aria-label={t('slotsLabel')}>
       {slots.map((slot) => (
-        <Button key={slot.id} type="button" variant={activeSlot?.id === slot.id ? 'primary' : 'secondary'} aria-pressed={activeSlot?.id === slot.id} onClick={() => setActiveSlotId(slot.id)}>
+        <Button key={slot.id} type="button" size="lg" variant={activeSlot?.id === slot.id ? 'primary' : 'secondary'} aria-pressed={activeSlot?.id === slot.id} onClick={() => setActiveSlotId(slot.id)}>
           <span dir="ltr">{slot.slot_time.slice(0, 5)}</span>
         </Button>
       ))}
     </div>}
     {!slots.length && <p>{t('noSlots')}</p>}
+    </div>
 
     <div className="flex flex-wrap items-center gap-2">
       <Button type="button" variant="secondary" aria-expanded={showSampleSetup} onClick={() => setShowSampleSetup((current) => !current)}>{t('sampleToggle')}</Button>
@@ -105,7 +107,7 @@ export function ObservationCard({ sessionId, slots, students, initialValues }: {
       {sample.length > 0 && <Button type="button" variant="ghost" onClick={() => useObservationStore.getState().setSample([])}>{t('sampleClear')}</Button>}
     </div>
     {showSampleSetup && <Card className="space-y-3">
-      <p className="text-sm text-slate-600">{t('sampleHint')}</p>
+      <p className="text-sm text-muted">{t('sampleHint')}</p>
       <div className="flex flex-wrap gap-2">
         {students.map((student) => {
           const selected = sample.includes(student.id);
@@ -115,11 +117,11 @@ export function ObservationCard({ sessionId, slots, students, initialValues }: {
     </Card>}
 
     {!students.length && <p>{t('noStudents')}</p>}
-    {activeSlot && <div className="space-y-2">
+    {activeSlot && <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
       {visibleStudents.map((student) => {
         const key = `${activeSlot.id}:${student.id}`;
         const value = pending[key] ?? synced[key];
-        return <div key={student.id} className="grid gap-2 rounded-2xl border border-slate-200 p-3 sm:grid-cols-[minmax(10rem,1fr)_2fr] sm:items-center">
+        return <div key={student.id} className="grid gap-2 rounded-2xl border border-line bg-surface p-3 shadow-card">
           <span className="text-lg font-semibold">{student.code} · {student.display_name}</span>
           <span className="grid grid-cols-3 gap-2" role="group" aria-label={`${student.code} ${activeSlot.slot_time.slice(0, 5)}`}>
             {options.map((option) => (

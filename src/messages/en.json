@@ -7,6 +7,11 @@
     "home": "Home",
     "changelog": "Changelog",
     "breadcrumb": "Breadcrumb navigation",
+    "skipToContent": "Skip to main content",
+    "themeLabel": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System",
     "errorTitle": "Unexpected error",
     "errorMessage": "This page could not be loaded. Please try again.",
     "tryAgain": "Try again",
@@ -81,6 +86,8 @@
     "reports": "Reports",
     "summaryExports": "Summary & exports",
     "closeMenu": "Close menu",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
     "userMenu": "User menu"
   },
   "roles": {

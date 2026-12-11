@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { JoinForm } from '@/features/auth/components/JoinForm';
 import { appName, schoolName } from '@/config/app';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 export default function JoinPage() {
   const t = useTranslations('join');
@@ -11,10 +12,10 @@ export default function JoinPage() {
   return <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-4 py-8">
     <div className="mb-5 flex items-center justify-between gap-3">
       <div>
-        <p className="font-bold text-slate-900">{appName(locale)}</p>
-        <p className="text-sm text-slate-600">{schoolName(locale)}</p>
+        <p className="font-bold text-ink">{appName(locale)}</p>
+        <p className="text-sm text-muted">{schoolName(locale)}</p>
       </div>
-      <LanguageSwitcher />
+      <span className="flex items-center gap-2"><ThemeToggle /><LanguageSwitcher /></span>
     </div>
     <Card>
       <PageHeader title={t('title')} description={t('description')} />

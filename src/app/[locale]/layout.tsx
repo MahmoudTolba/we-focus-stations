@@ -7,6 +7,10 @@ import { getLocale, getMessages, getTranslations, setRequestLocale } from 'next-
 import { routing } from '@/i18n/routing';
 import { getDirection } from '@/i18n/locale';
 import { appName, appTagline } from '@/config/app';
+import { cookies } from 'next/headers';
+import { parseThemeCookie, THEME_COOKIE_NAME } from '@/lib/theme';
+
+const THEME_INIT_SCRIPT = `try{var m=(document.cookie.match(/(?:^|; )${THEME_COOKIE_NAME}=([^;]*)/)||[])[1];var mode=m?decodeURIComponent(m):'system';if(mode==='dark'||(mode!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}`;
 import { ToastProvider } from '@/components/ui/toast';
 import { NavigationProgress } from '@/components/navigation-progress';
 import '../globals.css';
@@ -47,9 +51,16 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const messages = await getMessages();
-  return <html lang={locale} dir={getDirection(locale)} className={`${arabicFont.variable} ${latinFont.variable}`}>
+  const initialMode = parseThemeCookie((await cookies()).get(THEME_COOKIE_NAME)?.value);
+  const ct = await getTranslations('common');
+  const skipLabel = ct('skipToContent');
+  return <html lang={locale} dir={getDirection(locale)} suppressHydrationWarning className={`${arabicFont.variable} ${latinFont.variable} ${initialMode === 'dark' ? 'dark' : ''}`}>
+    <head><script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} /></head>
     <body className="font-sans antialiased" style={{ fontFamily: "var(--font-arabic), var(--font-latin), sans-serif" }}>
-      <NextIntlClientProvider messages={messages}><ToastProvider><NavigationProgress />{children}</ToastProvider></NextIntlClientProvider>
+      <NextIntlClientProvider messages={messages}><ToastProvider>
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-[80] focus:inline-flex focus:min-h-12 focus:items-center focus:rounded-xl focus:bg-brand-800 focus:px-4 focus:font-semibold focus:text-white">{skipLabel}</a>
+        <NavigationProgress />{children}
+      </ToastProvider></NextIntlClientProvider>
     </body>
   </html>;
 }

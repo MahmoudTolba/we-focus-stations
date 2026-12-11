@@ -39,7 +39,7 @@ async function RecentLists() {
     <Card className="space-y-3">
       <h2 className="text-xl font-bold">{t('recentAlerts')}</h2>
       {alerts.map((alert) => (
-        <article key={alert.id} className="rounded-xl border border-slate-200 p-3">
+        <article key={alert.id} className="rounded-xl border border-line p-3">
           <p className="flex flex-wrap items-center gap-2 font-semibold">
             <span dir="ltr">{alert.at_time.slice(0, 8)}</span>
             <span>{alert.is_group ? rt('group') : `${rt('student')}: ${alert.student_code ?? '—'}`}</span>
@@ -53,11 +53,11 @@ async function RecentLists() {
     <Card className="space-y-3">
       <h2 className="text-xl font-bold">{t('recentNotes')}</h2>
       {notes.map((note) => (
-        <article key={note.id} className="rounded-xl border border-slate-200 p-3">
+        <article key={note.id} className="rounded-xl border border-line p-3">
           <p className="flex flex-wrap items-center gap-2 font-semibold">
             <Badge>{nt(`axis.${note.axis}`)}</Badge>
             {note.student_code && <span>{note.student_code}</span>}
-            <span className="text-sm font-normal text-slate-600">{note.created_at.slice(0, 10)}</span>
+            <span className="text-sm font-normal text-muted">{note.created_at.slice(0, 10)}</span>
           </p>
           <p className="mt-1 whitespace-pre-wrap">{note.observed}</p>
           <p className="whitespace-pre-wrap">{note.interpretation}</p>
@@ -68,12 +68,12 @@ async function RecentLists() {
     <Card className="space-y-3">
       <h2 className="text-xl font-bold">{t('recentEvidence')}</h2>
       {evidence.map((item) => (
-        <article key={item.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 p-3">
+        <article key={item.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3">
           <Badge>{et(`kind.${item.kind}`)}</Badge>
           {item.student_code && <span className="font-semibold">{item.student_code}</span>}
           {item.no_improvement && <Badge>{et('noImprovementBadge')}</Badge>}
           {item.signed_url && <a className="underline" href={item.signed_url} target="_blank" rel="noreferrer">{et('openFile')}</a>}
-          <span className="text-sm text-slate-600">{item.created_at.slice(0, 10)}</span>
+          <span className="text-sm text-muted">{item.created_at.slice(0, 10)}</span>
           {item.suggested_changes && <p className="w-full whitespace-pre-wrap"><strong>{et('suggestedChanges')}:</strong> {item.suggested_changes}</p>}
         </article>
       ))}
@@ -129,7 +129,10 @@ export default async function SupervisorPage({ searchParams }: { searchParams: P
     <Card className="space-y-3">
       <h2 className="text-xl font-bold">{rep('dashboardTitle')}</h2>
       {!classes?.length ? <p>{kt('noAssignedClasses')}</p> : <>
-        <form method="get" className="flex flex-wrap items-end gap-2">
+        <details className="filter-drawer lg:open">
+        <summary className="flex min-h-12 cursor-pointer items-center rounded-xl border border-line bg-surface px-4 font-semibold lg:hidden">{rep('applyFilters')}</summary>
+        <div>
+        <form method="get" className="flex flex-wrap items-end gap-2 pt-3 lg:pt-0">
           <label className="space-y-1"><span>{kt('chooseClass')}</span>
             <Select name="classId" defaultValue={selectedClassId ?? ''} aria-label={kt('chooseClass')}>
               {(classes ?? []).map((cls) => <option key={cls.id} value={cls.id}>{cls.name}</option>)}
@@ -147,11 +150,13 @@ export default async function SupervisorPage({ searchParams }: { searchParams: P
           </label>
           <Button type="submit" variant="secondary">{rep('applyFilters')}</Button>
         </form>
+        </div>
+        </details>
 
         <div className="flex flex-wrap gap-2">
-          <a className="min-h-12 content-center rounded-xl border bg-white px-4" href={`/api/exports?format=csv&${exportParams}`}>{rep('downloadCsv')}</a>
-          <a className="min-h-12 content-center rounded-xl border bg-white px-4" href={`/api/exports?format=xlsx&${exportParams}`}>{rep('downloadExcel')}</a>
-          <Link className="min-h-12 content-center rounded-xl border bg-white px-4" href={`/supervisor/summary?${exportParams}`}>{rep('printSummary')}</Link>
+          <a className="min-h-12 content-center rounded-xl border bg-surface px-4" href={`/api/exports?format=csv&${exportParams}`}>{rep('downloadCsv')}</a>
+          <a className="min-h-12 content-center rounded-xl border bg-surface px-4" href={`/api/exports?format=xlsx&${exportParams}`}>{rep('downloadExcel')}</a>
+          <Link className="min-h-12 content-center rounded-xl border bg-surface px-4" href={`/supervisor/summary?${exportParams}`}>{rep('printSummary')}</Link>
         </div>
 
         {all && (
@@ -162,7 +167,7 @@ export default async function SupervisorPage({ searchParams }: { searchParams: P
               { label: kt('kpi3'), kpi: all.post.onTask, unit: 'percent' as const, den: kt('denValidObs') },
               { label: kt('kpi4'), kpi: all.post.alerts, unit: 'count' as const, den: kt('denPresent') },
             ]).map((card) => (
-              <section key={card.label} className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-card">
+              <section key={card.label} className="rounded-2xl border border-line bg-surface p-4 shadow-card">
                 <h3 className="text-sm font-semibold text-muted">{card.label}</h3>
                 <p className="mt-1 text-3xl font-bold text-ink"><KpiValue fmt={fmt} notAvailableLabel={kt('notAvailableShort')} kpi={card.kpi} unit={card.unit} /></p>
                 <p className="mt-1 text-sm text-muted"><span dir="ltr">({formatKpiNumber(fmt, card.kpi.numerator)} / {formatKpiNumber(fmt, card.kpi.denominator)})</span> · {card.den}</p>
@@ -177,7 +182,7 @@ export default async function SupervisorPage({ searchParams }: { searchParams: P
           labels={{ pre: kt('pre'), post: kt('post'), target: rep('targetLabel'), reference: kt('referenceShort'), notAvailable: rep('chartNoData') }}
           reductionText={reductionText}
         />
-        <p className="text-sm text-slate-600">{kt('referenceNote')}</p>
+        <p className="text-sm text-muted">{kt('referenceNote')}</p>
       </>}
     </Card>
 

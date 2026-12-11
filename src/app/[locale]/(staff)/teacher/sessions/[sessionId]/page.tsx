@@ -79,25 +79,25 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
         : data.session.status === 'running' ? steps.length - 2
           : data.session.status === 'ready' ? (data.session.mode === 'stations' ? 1 : 2)
             : 0;
-      return <ol className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-surface p-3 shadow-card" aria-label={t('sessionWorkflow')}>
+      return <ol className="flex snap-x items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-3 shadow-card" aria-label={t('sessionWorkflow')}>
         {steps.map((step, index) => (
-          <li key={step.label} className="flex items-center gap-1">
+          <li key={step.label} className="flex snap-start items-center gap-1">
             <a
               href={step.href}
               aria-current={index === currentIndex ? 'step' : undefined}
-              className={`flex min-h-12 items-center gap-2 rounded-xl px-3 font-semibold ${index === currentIndex ? 'bg-brand-800 text-white' : index < currentIndex ? 'text-brand-800 dark:text-brand-100' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-white/10'}`}
+              className={`flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 font-semibold ${index === currentIndex ? 'bg-brand-800 text-white' : index < currentIndex ? 'text-brand-800 dark:text-brand-100' : 'text-muted hover:bg-surface-muted'}`}
             >
-              <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${index === currentIndex ? 'bg-white/20' : 'bg-slate-200 dark:bg-white/10'}`}>{index + 1}</span>
+              <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${index === currentIndex ? 'bg-white/20' : 'bg-surface-muted dark:bg-white/10'}`}>{index + 1}</span>
               {step.label}
             </a>
-            {index < steps.length - 1 && <span aria-hidden="true" className="inline-block text-slate-400 rtl:-scale-x-100">→</span>}
+            {index < steps.length - 1 && <span aria-hidden="true" className="inline-block text-muted rtl:-scale-x-100">→</span>}
           </li>
         ))}
       </ol>;
     })()}
     <Card id="workflow"><h2 className="mb-3 text-xl font-bold">{t('sessionWorkflow')}</h2><SessionActions sessionId={sessionId} status={data.session.status} approved={!!data.session.approved_at} sources={allSessions ?? []} templates={data.templates} /></Card>
     {user.role === 'teacher' && ['ready','running'].includes(data.session.status) && <section aria-label={t('joinCode')}><h2 className="mb-3 text-2xl font-bold">{t('joinCode')}</h2><GenerateJoinCodeForm sessionId={sessionId} /></section>}
-    <nav className="flex flex-wrap gap-3">{['groups','activities','tests','students','alerts','notes','evidence'].map((key) => <a className="min-h-12 content-center rounded-xl border bg-white px-4" href={`#${key}`} key={key}>{t(`quick.${key}`)}</a>)}</nav>
+    <nav className="flex flex-wrap gap-3">{['groups','activities','tests','students','alerts','notes','evidence'].map((key) => <a className="min-h-12 content-center rounded-xl border bg-surface px-4" href={`#${key}`} key={key}>{t(`quick.${key}`)}</a>)}</nav>
     {data.session.mode === 'stations' && <section id="groups" className="space-y-3"><h2 className="text-2xl font-bold">{t('groups')}</h2><GroupPlanner sessionId={sessionId} roster={data.roster} initialGroups={initial} locked={locked} /></section>}
     <section id="activities" className="space-y-3"><Card><h2 className="text-xl font-bold">{t('activities')}</h2><p>{t('noActivitiesDescription')}</p></Card>{user.role === 'teacher' ? <ActivityWorkspace sessionId={sessionId} activities={activityData.activities} attempts={activityData.attempts} participation={activityData.participation} presentStudents={presentStudents} locked={locked} resultsLocked={resultsLocked} /> : <Card>{activityData.activities.map((activity) => <p key={activity.id}>{activity.title}</p>)}</Card>}</section>
     <section id="tests" className="space-y-3"><Card><h2 className="text-xl font-bold">{t('tests')}</h2><p>{t('assessmentFuture')}</p></Card>{user.role === 'teacher' && <AssessmentWorkspace sessionId={sessionId} assessments={assessmentData.assessments} attempts={assessmentData.attempts} presentStudents={presentStudents} task={assessmentData.task} completions={taskCompletions ?? []} locked={locked} resultsLocked={resultsLocked} phase={assessmentData.state?.phase ?? null} activeAssessmentId={assessmentData.state?.active_assessment_id ?? null} />}</section>

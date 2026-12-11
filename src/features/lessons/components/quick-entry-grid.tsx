@@ -27,13 +27,13 @@ export function QuickEntryGrid({ sessionId, students, attendance, completions, a
   const [assessmentId, setAssessmentId] = useState<string>(defaultAssessmentId ?? assessments[0]?.id ?? '');
   const attendanceByStudent = new Map(attendance.map((row) => [row.student_id, row.status]));
   return <div className="space-y-3">
-    <p className="text-slate-600">{t('quickEntryHelp')}</p>
+    <p className="text-muted">{t('quickEntryHelp')}</p>
     {assessments.length > 0 ? <label className="block max-w-sm space-y-1">
       <span>{t('assessment')}</span>
       <Select aria-label={t('assessment')} value={assessmentId} onChange={(event) => setAssessmentId(event.target.value)}>
         {assessments.map((assessment) => <option key={assessment.id} value={assessment.id}>{assessment.kind === 'pre' ? t('pre') : t('post')} · {assessment.version}</option>)}
       </Select>
-    </label> : <p className="text-slate-600">{t('noAssessment')}</p>}
+    </label> : <p className="text-muted">{t('noAssessment')}</p>}
     <div className="space-y-2">
       {students.map((student) => (
         <QuickEntryRow
@@ -109,8 +109,8 @@ function QuickEntryRow({ sessionId, student, assessmentId, initialAttendance, in
   }
 
   const boolDefault = (value: boolean | null | undefined) => (value == null ? '' : String(value));
-  return <form onSubmit={submit} className="grid gap-2 rounded-xl border border-slate-200 p-3 md:grid-cols-6 md:items-end">
-    <span className="font-semibold md:col-span-1">{student.code} · {student.display_name}</span>
+  return <form onSubmit={submit} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
+    <span className="font-semibold sm:col-span-2 lg:col-span-1">{student.code} · {student.display_name}</span>
     <label className="space-y-1"><span className="text-sm">{t('attendance')}</span>
       <Select name="attendance" aria-label={`${t('attendance')} ${student.code}`} value={attendance} disabled={disabled}
         onChange={(event) => { setAttendance(event.target.value as AttendanceValue); setStatus('idle'); }}>
@@ -137,9 +137,9 @@ function QuickEntryRow({ sessionId, student, assessmentId, initialAttendance, in
       <Input name="score" type="number" min="0" max="10" step="0.5" inputMode="decimal" aria-label={`${t('score')} ${student.code}`}
         defaultValue={initialScore ?? ''} disabled={disabled || absent || !assessmentId} placeholder="0–10" />
     </label>
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-1">
       {!disabled && <Button type="submit" variant="secondary" disabled={status === 'saving'}>{status === 'saving' ? t('saving') : t('saveRow')}</Button>}
-      {status === 'saved' && <span role="status" className="font-semibold text-teal-800">✓ {t('savedRow')}</span>}
+      {status === 'saved' && <span role="status" className="font-semibold text-brand-800">✓ {t('savedRow')}</span>}
       {status === 'error' && <>
         <span role="alert" className="text-sm font-semibold text-red-700">{errorCode ? t(`errors.${errorCode}`) : t('errors.save_failed')}</span>
         {lastPayload && <Button type="button" variant="ghost" onClick={() => { void send(lastPayload); }}>{t('retryRow')}</Button>}

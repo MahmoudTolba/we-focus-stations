@@ -21,7 +21,7 @@ async function ComparisonTable({ view, title, cohortSize }: { view: ComparisonVi
 
   return <Card className="space-y-3">
     <h3 className="text-lg font-bold">{title}</h3>
-    {cohortSize != null && <p className="text-slate-600">{t('pairedCohortSize')}: <span dir="ltr">{formatKpiNumber(fmt, cohortSize)}</span></p>}
+    {cohortSize != null && <p className="text-muted">{t('pairedCohortSize')}: <span dir="ltr">{formatKpiNumber(fmt, cohortSize)}</span></p>}
     <div className="overflow-x-auto"><table className="w-full text-start">
       <thead><tr>
         <th className="p-2">{t('indicator')}</th>
@@ -31,7 +31,7 @@ async function ComparisonTable({ view, title, cohortSize }: { view: ComparisonVi
       </tr></thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.key} className="border-t border-slate-200">
+          <tr key={row.key} className="border-t border-line">
             <td className="p-2 font-semibold">{t(row.labelKey)}</td>
             <td className="p-2"><KpiValue fmt={fmt} notAvailableLabel={ct('notAvailable')} kpi={view.pre[row.key]} unit={row.unit} /> {denText(view.pre[row.key])}</td>
             <td className="p-2"><KpiValue fmt={fmt} notAvailableLabel={ct('notAvailable')} kpi={view.post[row.key]} unit={row.unit} /> {denText(view.post[row.key])}</td>
@@ -57,6 +57,6 @@ export async function ComparisonViewSection({ data }: { data: ComparisonData }) 
     <h2 className="text-2xl font-bold">{t('comparisonTitle')}</h2>
     <ComparisonTable view={data.all} title={t('allPresentView')} />
     <ComparisonTable view={data.paired} title={t('pairedView')} cohortSize={data.paired.cohortSizes.completion} />
-    <p className="text-sm text-slate-600">{t('referenceNote')}</p>
+    <p className="text-sm text-muted">{t('referenceNote')}</p>
   </div>;
 }

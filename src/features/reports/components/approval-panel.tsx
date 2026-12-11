@@ -54,7 +54,7 @@ export function ApprovalPanel({ sessionId, approved, assessmentId, students }: {
   }
 
   if (!approved) {
-    return <form onSubmit={submitApproval} className="space-y-3 rounded-2xl border border-slate-200 p-4">
+    return <form onSubmit={submitApproval} className="space-y-3 rounded-2xl border border-line p-4">
       <label className="block space-y-1"><span>{t('approvalNote')}</span>
         <Input name="note" maxLength={1000} />
       </label>
@@ -65,7 +65,7 @@ export function ApprovalPanel({ sessionId, approved, assessmentId, students }: {
     </form>;
   }
 
-  return <form onSubmit={submitCorrection} className="grid gap-3 rounded-2xl border border-slate-200 p-4 md:grid-cols-2">
+  return <form onSubmit={submitCorrection} className="grid gap-3 rounded-2xl border border-line p-4 md:grid-cols-2">
     <p className="font-semibold md:col-span-2">{t('approvedStatus')}</p>
     <label className="space-y-1"><span>{t('correctionStudent')}</span>
       <Select name="studentId" required defaultValue="">
@@ -77,7 +77,7 @@ export function ApprovalPanel({ sessionId, approved, assessmentId, students }: {
       <Input name="score" type="number" min="0" max="10" step="0.5" required />
     </label>
     <label className="space-y-1 md:col-span-2"><span>{t('correctionReason')}</span>
-      <textarea name="reason" required minLength={3} maxLength={1000} className="min-h-20 w-full rounded-xl border border-slate-300 p-3" />
+      <textarea name="reason" required minLength={3} maxLength={1000} className="min-h-20 w-full rounded-xl border border-line p-3" />
     </label>
     <div><Button disabled={busy || !assessmentId}>{busy ? t('saving') : t('saveCorrection')}</Button></div>
   </form>;

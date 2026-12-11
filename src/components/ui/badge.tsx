@@ -7,7 +7,7 @@ const tones: Record<BadgeTone, string> = {
   success: 'bg-success-50 text-success-700',
   warning: 'bg-warning-50 text-warning-700',
   danger: 'bg-danger-50 text-danger-700',
-  neutral: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
+  neutral: 'bg-surface-muted text-ink',
 };
 
 export function Badge({ className = '', tone = 'default', ...props }: HTMLAttributes<HTMLSpanElement> & { tone?: BadgeTone }) {

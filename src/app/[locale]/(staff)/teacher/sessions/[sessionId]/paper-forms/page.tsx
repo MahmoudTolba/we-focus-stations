@@ -36,14 +36,14 @@ export default async function PaperFormsPage({ params }: { params: Promise<{ ses
   const ct = await getTranslations('common');
   const locale = await getLocale();
   const students = roster ?? [];
-  const cell = 'border border-slate-800 px-2 py-2 text-center';
-  return <main className="space-y-6 bg-white text-black">
+  const cell = 'border border-line px-2 py-2 text-center';
+  return <main className="space-y-6 bg-surface text-black">
     <div className="print:hidden"><Breadcrumbs ariaLabel={ct('breadcrumb')} items={[{ label: t('sessions'), href: '/teacher/sessions' }, { label: session.lesson_title, href: `/teacher/sessions/${sessionId}` }, { label: t('paperFormsTitle') }]} /></div>
     <p className="font-bold">{appName(locale)} · {schoolName(locale)}</p>
     <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
       <div>
         <h1 className="text-2xl font-bold">{t('paperFormsTitle')}</h1>
-        <p className="text-slate-600">{session.lesson_title} · {session.session_date}</p>
+        <p className="text-muted">{session.lesson_title} · {session.session_date}</p>
       </div>
       <div className="flex gap-2">
         <PaperPrintButton />

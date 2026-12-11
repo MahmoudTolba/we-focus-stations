@@ -61,3 +61,21 @@ a few milliseconds cross-region. Running Vercel in another continent adds
 ~30–100 ms per query and is multiplied by the parallel fan-out on heavy
 pages. Browser-to-edge distance matters less (static assets are CDN-served);
 the Supabase ↔ Vercel region pairing is the one to keep aligned.
+
+## Responsive and theme checklist
+
+- Widths to verify (Arabic RTL + English LTR, light + dark): 360, 390, 768, 1024, 1440 px.
+- No horizontal page scroll at any width (`overflow-x: clip` guard; wide
+  tables scroll inside their own container). Guarded by
+  `e2e/responsive.spec.ts` (public pages, no fixtures).
+- Logical properties everywhere (`ps/pe/ms/me/border-s/e/start/end`);
+  arrows mirror in RTL (`rtl:-scale-x-100`); numbers stay Latin digits.
+- Touch targets ≥ 44 px (`min-h-12` controls, `min-h-10` small chips);
+  inputs are 16 px (`text-base`) so iOS does not zoom on focus.
+- Sidebar collapses on `lg` (cookie-persisted), drawer below `lg` traps
+  focus, closes on Escape and route change; safe-area padding on fixed bars.
+- Breadcrumbs truncate middle levels below 480 px; footer stacks.
+- Headings use `clamp()` tokens (`text-page-title`); display timer uses
+  `clamp(4rem, 20vw, 20rem)` + `dvh` and never scrolls.
+- Theme: cookie + pre-paint script (no flash); print forces light tokens;
+  under `prefers-reduced-motion` all transitions/animations are effectively off.

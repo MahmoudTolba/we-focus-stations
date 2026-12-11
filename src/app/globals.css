@@ -1,11 +1,14 @@
 @import 'tailwindcss';
 
-/* Design tokens (Task D). Brand = the established teal; semantic colors are
-   chosen for WCAG AA contrast on white. Surface/text tokens are prepared for
-   dark mode via prefers-color-scheme but light mode remains the default. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens (Tasks D/E). Brand = teal; semantic scales meet WCAG AA in
+   both themes. `surface`/`ink`/`muted`/`line` flip under `.dark`. */
 @theme {
   --color-brand-50: #f0fdfa;
   --color-brand-100: #ccfbf1;
+  --color-brand-300: #5eead4;
+  --color-brand-400: #2dd4bf;
   --color-brand-600: #0d9488;
   --color-brand-700: #0f766e;
   --color-brand-800: #115e59;
@@ -20,32 +23,81 @@
   --color-danger-600: #b42318;
   --color-danger-700: #912018;
   --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
   --color-ink: var(--text);
   --color-muted: var(--text-muted);
+  --color-line: var(--border-line);
   --shadow-card: 0 1px 3px rgb(16 24 40 / 0.08), 0 1px 2px rgb(16 24 40 / 0.06);
   --shadow-pop: 0 12px 24px rgb(16 24 40 / 0.14);
+  --text-page-title: clamp(1.5rem, 1.15rem + 1.8vw, 2.25rem);
+  --text-section-title: clamp(1.15rem, 1rem + 0.8vw, 1.5rem);
+  --leading-relaxed-ar: 1.8;
 }
 
 :root {
   color-scheme: light;
   --surface: #ffffff;
+  --surface-muted: #f1f5f9;
   --text: #122033;
   --text-muted: #475569;
+  --border-line: #cbd5e1;
   --app-bg: #f8fafc;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --surface: #0f172a;
-    --text: #e2e8f0;
-    --text-muted: #a8b8cc;
-    --app-bg: #020617;
-  }
+.dark {
+  color-scheme: dark;
+  --surface: #0f172a;
+  --surface-muted: #1e293b;
+  --text: #e2e8f0;
+  --text-muted: #a8b8cc;
+  --border-line: #475569;
+  --app-bg: #020617;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--app-bg); color: var(--text); }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--app-bg); color: var(--text); line-height: 1.65; }
+[dir="rtl"] body { line-height: 1.8; }
 button, input, select { font: inherit; }
+
+/* Native controls (date/time/select popups, scrollbars) follow color-scheme. */
+* { scrollbar-width: thin; scrollbar-color: var(--text-muted) transparent; }
+::selection { background: var(--color-brand-100); color: var(--color-brand-900); }
+
 /* Visible keyboard focus for native controls without ui-component classes. */
-textarea:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+textarea:focus-visible { outline: 2px solid var(--color-brand-700); outline-offset: 2px; }
+.dark textarea:focus-visible { outline-color: var(--color-brand-300); }
+
+/* Short colour transitions only, and never under reduced-motion. */
+@media (prefers-reduced-motion: no-preference) {
+  body, button, a, input, select, textarea, [role="tab"] {
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Supervisor filter drawer: always expanded on lg screens. */
+@media (min-width: 1024px) {
+  details.filter-drawer > div { display: block !important; }
+}
+
+/* Printing always uses light colours, whatever the theme. */
+@media print {
+  *, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }
+  :root, .dark {
+    color-scheme: light;
+    --surface: #ffffff;
+    --surface-muted: #f1f5f9;
+    --text: #111827;
+    --text-muted: #374151;
+    --border-line: #9ca3af;
+    --app-bg: #ffffff;
+  }
+}

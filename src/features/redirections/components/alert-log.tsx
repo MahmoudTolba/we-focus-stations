@@ -57,7 +57,7 @@ export function AlertLog({ sessionId, students, alerts, readOnly = false }: {
       <Badge>{t('outsideAlerts')}: {summary.outside}</Badge>
     </div>
 
-    {!readOnly && <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-slate-200 p-4 md:grid-cols-2">
+    {!readOnly && <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-line p-4 md:grid-cols-2">
       <label className="space-y-1"><span>{t('atTime')}</span><Input name="atTime" type="time" defaultValue={nowTimeValue()} required dir="ltr" /></label>
       <label className="space-y-1"><span>{t('alertKind')}</span>
         <Select name="isGroup" value={isGroup ? 'true' : 'false'} onChange={(event) => setIsGroup(event.target.value === 'true')}>
@@ -80,7 +80,7 @@ export function AlertLog({ sessionId, students, alerts, readOnly = false }: {
         </Select>
       </label>
       <label className="space-y-1 md:col-span-2"><span>{t('reason')}</span>
-        <textarea name="reason" required maxLength={1000} className="min-h-20 w-full rounded-xl border border-slate-300 p-3" />
+        <textarea name="reason" required maxLength={1000} className="min-h-20 w-full rounded-xl border border-line p-3" />
       </label>
       <label className="space-y-1"><span>{t('excludedType')}</span>
         <Select name="excludedType" defaultValue="">
@@ -94,7 +94,7 @@ export function AlertLog({ sessionId, students, alerts, readOnly = false }: {
 
     <div className="space-y-2">
       {alerts.map((alert) => (
-        <article key={alert.id} className="rounded-xl border border-slate-200 p-3">
+        <article key={alert.id} className="rounded-xl border border-line p-3">
           <p className="flex flex-wrap items-center gap-2 font-semibold">
             <span dir="ltr">{alert.at_time.slice(0, 8)}</span>
             <span>{alert.is_group ? t('group') : `${t('student')}: ${alert.student_code ?? '—'}`}</span>
@@ -105,7 +105,7 @@ export function AlertLog({ sessionId, students, alerts, readOnly = false }: {
           <p className="mt-1 whitespace-pre-wrap">{alert.reason}</p>
         </article>
       ))}
-      {!alerts.length && <p className="text-slate-600">{t('noAlerts')}</p>}
+      {!alerts.length && <p className="text-muted">{t('noAlerts')}</p>}
     </div>
   </div>;
 }

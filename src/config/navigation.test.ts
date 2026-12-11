@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeNavHref, roleNavItems } from './navigation';
+import { activeNavHref, parseSidebarCollapsed, roleNavItems } from './navigation';
 
 describe('role-based navigation items', () => {
   it('gives each role its own items', () => {
@@ -16,5 +16,12 @@ describe('role-based navigation items', () => {
     expect(activeNavHref('/ar/teacher/sessions/abc/run', 'teacher')).toBe('/teacher/sessions');
     expect(activeNavHref('/ar/teacher', 'teacher')).toBe('/teacher');
     expect(activeNavHref('/ar/unknown', 'teacher')).toBeNull();
+  });
+
+  it('reads the sidebar collapse cookie conservatively', () => {
+    expect(parseSidebarCollapsed('collapsed')).toBe(true);
+    expect(parseSidebarCollapsed('expanded')).toBe(false);
+    expect(parseSidebarCollapsed(undefined)).toBe(false);
+    expect(parseSidebarCollapsed(null)).toBe(false);
   });
 });

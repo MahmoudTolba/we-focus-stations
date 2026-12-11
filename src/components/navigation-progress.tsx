@@ -34,6 +34,6 @@ export function NavigationProgress() {
   }, []);
 
   return <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-1">
-    <div className={`h-full bg-teal-700 transition-all duration-300 ${active ? 'w-2/3 opacity-100' : 'w-full opacity-0'}`} />
+    <div className={`h-full bg-brand-700 transition-all duration-300 ${active ? 'w-2/3 opacity-100' : 'w-full opacity-0'}`} />
   </div>;
 }

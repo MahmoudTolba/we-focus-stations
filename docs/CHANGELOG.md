@@ -2,7 +2,10 @@
 
 ## Unreleased
 
+- Light / dark / system theme with a cookie-persisted toggle in every header; semantic design tokens for both themes and forced-light printing.
+- Responsive refinement: collapsible lg sidebar with mobile drawer, truncated breadcrumbs, no horizontal page scroll, fluid display typography, stacked-card tables, and a sticky observer tap header.
 - Staff app shell with role-based sidebar/drawer navigation, breadcrumbs, page headers, and a branded footer.
+- Visual polish: design-token UI kit (button sizes/danger variant, field states, status badges, tabs, skeleton), teacher dashboard session cards, session stepper, supervisor KPI cards.
 - Security hardening: RPC-only student submissions, tightened activity-file storage reads, security headers.
 
 ## v0.1.0

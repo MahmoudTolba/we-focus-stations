@@ -35,7 +35,7 @@ export function CreateStaffForm() {
     showToast('success', t('created'));
     router.refresh();
   }
-  return <form onSubmit={submit} className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+  return <form onSubmit={submit} className="grid gap-3 rounded-xl border border-line bg-surface-muted p-4 sm:grid-cols-2">
     <h2 className="text-xl font-bold sm:col-span-2">{t('createStaff')}</h2>
     <label className="space-y-1"><span>{t('email')}</span><Input name="email" type="email" autoComplete="email" required /></label>
     <label className="space-y-1"><span>{t('temporaryPassword')}</span><Input name="temporaryPassword" type="password" autoComplete="new-password" minLength={12} required /></label>
@@ -70,8 +70,8 @@ export function StaffManagement({ users, classes }: { users: ProfileItem[]; clas
   }
   return <section className="space-y-5">
     <h2 className="text-xl font-bold">{t('users')}</h2>
-    {users.map((user) => <div key={user.id} className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-5">
-      <div className="sm:col-span-2"><p className="font-semibold">{user.full_name}</p><p className="text-sm text-slate-600">{user.email}</p></div>
+    {users.map((user) => <div key={user.id} className="grid gap-3 rounded-xl border bg-surface p-4 sm:grid-cols-5">
+      <div className="sm:col-span-2"><p className="font-semibold">{user.full_name}</p><p className="text-sm text-muted">{user.email}</p></div>
       <form onSubmit={submit} className="contents">
         <input name="userId" type="hidden" value={user.id} />
         <Input name="fullName" aria-label={t('fullName')} defaultValue={user.full_name} required />
@@ -82,7 +82,7 @@ export function StaffManagement({ users, classes }: { users: ProfileItem[]; clas
     </div>)}
     {!users.length && <p>{t('emptyUsers')}</p>}
     <h2 className="pt-4 text-xl font-bold">{t('assignments')}</h2>
-    <form onSubmit={assign} className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-3">
+    <form onSubmit={assign} className="grid gap-3 rounded-xl border bg-surface p-4 sm:grid-cols-3">
       <Select name="userId" required defaultValue=""><option value="" disabled>{t('selectUser')}</option>{users.filter((user) => user.role !== 'admin').map((user) => <option key={user.id} value={user.id}>{user.full_name}</option>)}</Select>
       <Select name="classId" required defaultValue=""><option value="" disabled>{t('selectClass')}</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</Select>
       <Button disabled={busy}>{t('assign')}</Button>
@@ -104,7 +104,7 @@ export function ChangePasswordForm() {
     if (!result.ok) { setError(errorMessage(result.error.code)); showToast('error'); return; }
     formElement.reset(); showToast('success', t('updated'));
   }
-  return <form onSubmit={submit} className="max-w-xl space-y-4 rounded-xl border bg-white p-5">
+  return <form onSubmit={submit} className="max-w-xl space-y-4 rounded-xl border bg-surface p-5">
     <label className="block space-y-2"><span>{t('newPassword')}</span><Input name="password" type="password" autoComplete="new-password" minLength={12} required /></label>
     <label className="block space-y-2"><span>{t('confirmPassword')}</span><Input name="confirmPassword" type="password" autoComplete="new-password" minLength={1} required /></label>
     {error && <p className="text-red-800" role="alert">{error}</p>}<Button disabled={busy}>{t('submit')}</Button>
@@ -122,10 +122,10 @@ export function GenerateJoinCodeForm({ sessionId }: { sessionId: string }) {
     if (!result.ok) { setError(errorMessage(result.error.code)); showToast('error'); return; }
     setCode(result.data.code); showToast('success', t('codeGenerated'));
   }
-  return <form onSubmit={submit} className="space-y-4 rounded-xl border bg-white p-5">
+  return <form onSubmit={submit} className="space-y-4 rounded-xl border bg-surface p-5">
     <label className="block space-y-2"><span>{t('expiresIn')}</span><Select name="expiresInMinutes" defaultValue="60">{[15,30,60,120,240].map((minute) => <option key={minute} value={minute}>{minute} {t('minutes')}</option>)}</Select></label>
     <Button disabled={busy}>{code ? t('regenerate') : t('generate')}</Button>
-    {code && <p className="rounded-xl bg-teal-50 p-5 text-center text-3xl font-bold tracking-[0.2em] text-teal-950" dir="ltr">{code}</p>}
+    {code && <p className="rounded-xl bg-brand-50 p-5 text-center text-3xl font-bold tracking-[0.2em] text-brand-900" dir="ltr">{code}</p>}
     {error && <p className="text-red-800" role="alert">{error}</p>}
   </form>;
 }
@@ -142,8 +142,8 @@ export function SwitchStudentForm({ sessionId }: { sessionId: string }) {
     if (!result.ok) { setError(result.error.code === 'rate_limited' ? t('rateLimited') : t('switchFailed')); return; }
     router.replace(`/student?sessionId=${encodeURIComponent(sessionId)}` as never);
   }
-  return <form onSubmit={submit} className="space-y-3 rounded-xl border bg-white p-4">
-    <h2 className="text-lg font-bold">{t('switchTitle')}</h2><p className="text-slate-600">{t('switchDescription')}</p>
+  return <form onSubmit={submit} className="space-y-3 rounded-xl border bg-surface p-4">
+    <h2 className="text-lg font-bold">{t('switchTitle')}</h2><p className="text-muted">{t('switchDescription')}</p>
     <Input name="studentCode" autoComplete="off" autoCapitalize="characters" placeholder={t('studentCode')} required />
     <Button disabled={busy}>{t('switch')}</Button>{error && <p role="alert" className="text-red-800">{error}</p>}
   </form>;

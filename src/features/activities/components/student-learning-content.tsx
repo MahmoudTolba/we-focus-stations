@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button, Card, Select } from '@/components/ui';
+import { Button, Card } from '@/components/ui';
 import { useToast } from '@/components/ui/toast';
 import { activityAnswersSchema } from '../schemas';
 import { submitActivityAnswersAction } from '../actions';
@@ -96,7 +96,7 @@ export function StudentLearningContent({ sessionId, phaseKey }: { sessionId: str
     }
   }
 
-  if (loadedKey !== loadKey) return <p role="status" className="text-sm text-slate-600">{t('loading')}</p>;
+  if (loadedKey !== loadKey) return <p role="status" className="text-sm text-muted">{t('loading')}</p>;
   if (content.kind === 'waiting' || content.kind === 'empty') return null;
 
   if (content.kind === 'movement') {
@@ -133,7 +133,7 @@ export function StudentLearningContent({ sessionId, phaseKey }: { sessionId: str
   const { assessment, questions } = content;
   return <Card className="space-y-5">
     <header><p className="text-sm font-semibold">{assessment.kind === 'pre' ? t('preTest') : t('postTest')}</p><h2 className="text-2xl font-bold">{t('answerTest')}</h2></header>
-    {assessment.is_closed && <div className="rounded-xl border-2 border-teal-800 p-4"><p className="font-bold">{t('answerKeyAvailable')}</p><p>{t('scoreOutOfTen')}: {assessment.total_points}</p></div>}
+    {assessment.is_closed && <div className="rounded-xl border-2 border-brand-800 p-4"><p className="font-bold">{t('answerKeyAvailable')}</p><p>{t('scoreOutOfTen')}: {assessment.total_points}</p></div>}
     <AnswerForm questions={questions} answers={answers} setAnswers={setAnswers} busy={busy} submitted={submitted} submitLabel={t('submitTest')} closeLabel={t('closed')} assessmentClosed={assessment.is_closed} onSubmit={(event) => submit(event, 'assessment', assessment.id, questions)} />
   </Card>;
 }
@@ -148,14 +148,30 @@ function AnswerForm({ questions, answers, setAnswers, busy, submitted, submitLab
   return <form className="space-y-4" onSubmit={onSubmit}>
     {questions.map((question, index) => {
       const key = answerLabel(question.correct_answer);
-      return <fieldset key={question.question_id} className="space-y-2 rounded-xl border border-slate-200 p-4">
+      return <fieldset key={question.question_id} className="space-y-2 rounded-xl border border-line p-4">
         <legend className="font-semibold">{index + 1}. {question.body} <span className="text-sm">({question.points})</span></legend>
         {question.question_type === 'open'
           ? <textarea aria-label={question.body} className="min-h-24 w-full rounded-xl border p-3" name={question.question_id} value={answers[question.question_id] ?? ''} onChange={(event) => setAnswers({ ...answers, [question.question_id]: event.target.value })} disabled={assessmentClosed || submitted} />
-          : <Select aria-label={question.body} name={question.question_id} value={answers[question.question_id] ?? ''} onChange={(event) => setAnswers({ ...answers, [question.question_id]: event.target.value })} disabled={assessmentClosed || submitted}>
-              <option value="">{t('chooseAnswer')}</option>
-              {readOptions(question.options).map((option) => <option key={option} value={option}>{optionLabel(option)}</option>)}
-            </Select>}
+          : <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={question.body}>
+              {readOptions(question.options).map((option) => {
+                const selected = (answers[question.question_id] ?? '') === option;
+                return <label
+                  key={option}
+                  className={`flex min-h-14 cursor-pointer items-center rounded-xl border-2 p-4 text-lg font-semibold focus-within:outline-2 focus-within:outline-brand-700 ${selected ? 'border-brand-700 bg-brand-50 text-brand-900 dark:bg-white/10 dark:text-brand-100' : 'border-line bg-surface hover:border-brand-600'} ${(assessmentClosed || submitted) ? 'pointer-events-none opacity-70' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name={question.question_id}
+                    value={option}
+                    className="sr-only"
+                    checked={selected}
+                    disabled={assessmentClosed || submitted}
+                    onChange={(event) => setAnswers({ ...answers, [question.question_id]: event.target.value })}
+                  />
+                  {optionLabel(option)}
+                </label>;
+              })}
+            </div>}
         {assessmentClosed && <p className="text-sm font-semibold">{t('correctAnswer')}: {key ? optionLabel(key) : t('manualReview')}</p>}
         {assessmentClosed && question.feedback && <p>{question.feedback}</p>}
       </fieldset>;

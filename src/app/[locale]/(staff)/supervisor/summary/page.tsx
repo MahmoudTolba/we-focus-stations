@@ -34,14 +34,14 @@ export default async function SupervisorSummaryPage({ searchParams }: { searchPa
   const ct = await getTranslations('common');
   const locale = await getLocale();
   const fmt = await getFormatter();
-  return <main className="space-y-5 bg-white text-black print:text-black">
+  return <main className="space-y-5 bg-surface text-black print:text-black">
     <div className="print:hidden"><Breadcrumbs ariaLabel={ct('breadcrumb')} items={[{ label: st('title'), href: '/supervisor' }, { label: t('summaryTitle') }]} /></div>
     <p className="font-bold">{appName(locale)} · {schoolName(locale)}</p>
     <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
       <div>
         <h1 className="text-2xl font-bold">{t('summaryTitle')}</h1>
-        <p className="text-slate-600">{fmt.dateTime(new Date(), { dateStyle: 'medium', timeStyle: 'short' })}</p>
-        <p className="text-sm text-slate-600" dir="ltr">{describeFilters(filters)}</p>
+        <p className="text-muted">{fmt.dateTime(new Date(), { dateStyle: 'medium', timeStyle: 'short' })}</p>
+        <p className="text-sm text-muted" dir="ltr">{describeFilters(filters)}</p>
       </div>
       <div className="flex gap-2 print:hidden">
         <PaperPrintButton />
