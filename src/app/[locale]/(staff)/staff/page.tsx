@@ -1,7 +1,8 @@
 import { useTranslations } from 'next-intl';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default function StaffPage() {
   const t = useTranslations('staff');
-  return <><h1 className="text-3xl font-bold">{t('title')}</h1><p className="my-4 text-slate-600">{t('description')}</p><EmptyState /></>;
+  return <><PageHeader title={t('title')} description={t('description')} /><EmptyState /></>;
 }

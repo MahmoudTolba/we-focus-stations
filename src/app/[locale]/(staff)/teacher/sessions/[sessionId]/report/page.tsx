@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { Link } from '@/i18n/navigation';
 import { getSessionReportData } from '@/features/kpi/queries';
 import { SessionReport } from '@/features/kpi/components/session-report';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 
 export default async function TeacherSessionReportPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const user = await requireRole('teacher', 'admin');
@@ -16,7 +17,10 @@ export default async function TeacherSessionReportPage({ params }: { params: Pro
   const data = await getSessionReportData(sessionId);
   if (!data) notFound();
   const t = await getTranslations('kpi');
+  const pt = await getTranslations('planning');
+  const ct = await getTranslations('common');
   return <main className="space-y-5">
+    <Breadcrumbs ariaLabel={ct('breadcrumb')} items={[{ label: pt('sessions'), href: '/teacher/sessions' }, { label: data.session.lesson_title, href: `/teacher/sessions/${sessionId}` }, { label: t('reportTitle') }]} />
     <SessionReport data={data} />
     <Link className="underline" href={`/teacher/sessions/${sessionId}`}>{t('backToSession')}</Link>
   </main>;

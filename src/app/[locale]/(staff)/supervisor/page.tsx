@@ -1,4 +1,5 @@
-import { getTranslations } from 'next-intl/server';
+import { getFormatter, getTranslations } from 'next-intl/server';
+import { formatKpiNumber, KpiValue } from '@/features/kpi/components/session-report';
 import { requireRole } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/card';
@@ -15,16 +16,78 @@ import { getComparisonData } from '@/features/kpi/queries';
 import { ComparisonViewSection } from '@/features/kpi/components/comparison';
 import { filtersToSearchParams, parseDashboardFilters } from '@/features/reports/filters';
 import { getImpactTargets } from '@/features/reports/queries';
-import { ImpactCharts, type ImpactChart } from '@/features/reports/components/impact-charts';
+import type { ImpactChart } from '@/features/reports/components/impact-charts';
+import { PageHeader } from '@/components/ui/page-header';
+import { PageSkeleton } from '@/components/ui/page-skeleton';
+import { Suspense } from 'react';
+import dynamic from 'next/dynamic';
+
+const ImpactCharts = dynamic(
+  () => import('@/features/reports/components/impact-charts').then((m) => m.ImpactCharts),
+  { loading: () => <PageSkeleton /> },
+);
+
+async function RecentLists() {
+  const t = await getTranslations('supervisor');
+  const rt = await getTranslations('redirections');
+  const nt = await getTranslations('notes');
+  const et = await getTranslations('evidence');
+  const [alerts, notes, evidence] = await Promise.all([
+    getRecentRedirections(), getRecentQualitativeNotes(), getRecentEvidence(),
+  ]);
+  return <>
+    <Card className="space-y-3">
+      <h2 className="text-xl font-bold">{t('recentAlerts')}</h2>
+      {alerts.map((alert) => (
+        <article key={alert.id} className="rounded-xl border border-slate-200 p-3">
+          <p className="flex flex-wrap items-center gap-2 font-semibold">
+            <span dir="ltr">{alert.at_time.slice(0, 8)}</span>
+            <span>{alert.is_group ? rt('group') : `${rt('student')}: ${alert.student_code ?? '—'}`}</span>
+            <Badge>{rt(classifyAlert(alert) === 'counted' ? 'counted' : classifyAlert(alert) === 'group' ? 'groupAlerts' : classifyAlert(alert) === 'excluded' ? 'excludedAlerts' : 'outsideAlerts')}</Badge>
+          </p>
+          <p className="mt-1 whitespace-pre-wrap">{alert.reason}</p>
+        </article>
+      ))}
+      {!alerts.length && <p>{t('noRecords')}</p>}
+    </Card>
+    <Card className="space-y-3">
+      <h2 className="text-xl font-bold">{t('recentNotes')}</h2>
+      {notes.map((note) => (
+        <article key={note.id} className="rounded-xl border border-slate-200 p-3">
+          <p className="flex flex-wrap items-center gap-2 font-semibold">
+            <Badge>{nt(`axis.${note.axis}`)}</Badge>
+            {note.student_code && <span>{note.student_code}</span>}
+            <span className="text-sm font-normal text-slate-600">{note.created_at.slice(0, 10)}</span>
+          </p>
+          <p className="mt-1 whitespace-pre-wrap">{note.observed}</p>
+          <p className="whitespace-pre-wrap">{note.interpretation}</p>
+        </article>
+      ))}
+      {!notes.length && <p>{t('noRecords')}</p>}
+    </Card>
+    <Card className="space-y-3">
+      <h2 className="text-xl font-bold">{t('recentEvidence')}</h2>
+      {evidence.map((item) => (
+        <article key={item.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 p-3">
+          <Badge>{et(`kind.${item.kind}`)}</Badge>
+          {item.student_code && <span className="font-semibold">{item.student_code}</span>}
+          {item.no_improvement && <Badge>{et('noImprovementBadge')}</Badge>}
+          {item.signed_url && <a className="underline" href={item.signed_url} target="_blank" rel="noreferrer">{et('openFile')}</a>}
+          <span className="text-sm text-slate-600">{item.created_at.slice(0, 10)}</span>
+          {item.suggested_changes && <p className="w-full whitespace-pre-wrap"><strong>{et('suggestedChanges')}:</strong> {item.suggested_changes}</p>}
+        </article>
+      ))}
+      {!evidence.length && <p>{t('noRecords')}</p>}
+    </Card>
+  </>;
+}
 
 export default async function SupervisorPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireRole('supervisor');
   const t = await getTranslations('supervisor');
   const kt = await getTranslations('kpi');
   const rep = await getTranslations('reports');
-  const rt = await getTranslations('redirections');
-  const nt = await getTranslations('notes');
-  const et = await getTranslations('evidence');
+  const fmt = await getFormatter();
   const filters = parseDashboardFilters(await searchParams);
   const supabase = await createClient();
   const { data: assignments } = await supabase.from('class_assignments').select('class_id').eq('profile_id', user.id).eq('role', 'supervisor');
@@ -42,11 +105,10 @@ export default async function SupervisorPage({ searchParams }: { searchParams: P
   if (filters.to) sessionsQuery = sessionsQuery.lte('session_date', filters.to);
   if (filters.measurement !== 'all') sessionsQuery = sessionsQuery.eq('measurement_type', filters.measurement);
 
-  const [{ data: sessions }, comparison, targets, alerts, notes, evidence] = await Promise.all([
+  const [{ data: sessions }, comparison, targets] = await Promise.all([
     selectedClassId ? sessionsQuery : Promise.resolve({ data: [] }),
     selectedClassId ? getComparisonData(selectedClassId, { from: filters.from, to: filters.to }) : Promise.resolve(null),
     getImpactTargets(),
-    getRecentRedirections(), getRecentQualitativeNotes(), getRecentEvidence(),
   ]);
 
   const targetFor = (kpi: string) => targets.find((row) => row.kpi === kpi);
@@ -62,7 +124,7 @@ export default async function SupervisorPage({ searchParams }: { searchParams: P
     : `${kt('reduction')}: ${kt('notAvailableShort')}`;
 
   return <div className="space-y-5">
-    <Card><h1 className="text-3xl font-bold">{t('title')}</h1><p className="mt-3">{t('description')}</p></Card>
+    <PageHeader title={t('title')} description={t('description')} />
 
     <Card className="space-y-3">
       <h2 className="text-xl font-bold">{rep('dashboardTitle')}</h2>
@@ -92,6 +154,24 @@ export default async function SupervisorPage({ searchParams }: { searchParams: P
           <Link className="min-h-12 content-center rounded-xl border bg-white px-4" href={`/supervisor/summary?${exportParams}`}>{rep('printSummary')}</Link>
         </div>
 
+        {all && (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {([
+              { label: kt('kpi1'), kpi: all.post.completion, unit: 'percent' as const, den: kt('denPresent') },
+              { label: kt('kpi2'), kpi: all.post.testAverage, unit: 'score' as const, den: kt('denTestTakers') },
+              { label: kt('kpi3'), kpi: all.post.onTask, unit: 'percent' as const, den: kt('denValidObs') },
+              { label: kt('kpi4'), kpi: all.post.alerts, unit: 'count' as const, den: kt('denPresent') },
+            ]).map((card) => (
+              <section key={card.label} className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-card">
+                <h3 className="text-sm font-semibold text-muted">{card.label}</h3>
+                <p className="mt-1 text-3xl font-bold text-ink"><KpiValue fmt={fmt} notAvailableLabel={kt('notAvailableShort')} kpi={card.kpi} unit={card.unit} /></p>
+                <p className="mt-1 text-sm text-muted"><span dir="ltr">({formatKpiNumber(fmt, card.kpi.numerator)} / {formatKpiNumber(fmt, card.kpi.denominator)})</span> · {card.den}</p>
+                <p className="text-sm text-muted">{kt('post')}: <span dir="ltr">{formatKpiNumber(fmt, card.kpi.numerator)}</span></p>
+              </section>
+            ))}
+          </div>
+        )}
+
         <ImpactCharts
           charts={charts}
           labels={{ pre: kt('pre'), post: kt('post'), target: rep('targetLabel'), reference: kt('referenceShort'), notAvailable: rep('chartNoData') }}
@@ -103,7 +183,7 @@ export default async function SupervisorPage({ searchParams }: { searchParams: P
 
     {comparison && <ComparisonViewSection data={comparison} />}
 
-    <Card className="space-y-3">
+    <Card id="sessions" className="space-y-3">
       <h2 className="text-xl font-bold">{kt('sessionsTitle')}</h2>
       {(sessions ?? []).map((session) => (
         <p key={session.id} className="flex flex-wrap items-center justify-between gap-2">
@@ -114,50 +194,8 @@ export default async function SupervisorPage({ searchParams }: { searchParams: P
       {selectedClassId && !sessions?.length && <p>{t('noRecords')}</p>}
     </Card>
 
-    <Card className="space-y-3">
-      <h2 className="text-xl font-bold">{t('recentAlerts')}</h2>
-      {alerts.map((alert) => (
-        <article key={alert.id} className="rounded-xl border border-slate-200 p-3">
-          <p className="flex flex-wrap items-center gap-2 font-semibold">
-            <span dir="ltr">{alert.at_time.slice(0, 8)}</span>
-            <span>{alert.is_group ? rt('group') : `${rt('student')}: ${alert.student_code ?? '—'}`}</span>
-            <Badge>{rt(classifyAlert(alert) === 'counted' ? 'counted' : classifyAlert(alert) === 'group' ? 'groupAlerts' : classifyAlert(alert) === 'excluded' ? 'excludedAlerts' : 'outsideAlerts')}</Badge>
-          </p>
-          <p className="mt-1 whitespace-pre-wrap">{alert.reason}</p>
-        </article>
-      ))}
-      {!alerts.length && <p>{t('noRecords')}</p>}
-    </Card>
-
-    <Card className="space-y-3">
-      <h2 className="text-xl font-bold">{t('recentNotes')}</h2>
-      {notes.map((note) => (
-        <article key={note.id} className="rounded-xl border border-slate-200 p-3">
-          <p className="flex flex-wrap items-center gap-2 font-semibold">
-            <Badge>{nt(`axis.${note.axis}`)}</Badge>
-            {note.student_code && <span>{note.student_code}</span>}
-            <span className="text-sm font-normal text-slate-600">{note.created_at.slice(0, 10)}</span>
-          </p>
-          <p className="mt-1 whitespace-pre-wrap">{note.observed}</p>
-          <p className="whitespace-pre-wrap">{note.interpretation}</p>
-        </article>
-      ))}
-      {!notes.length && <p>{t('noRecords')}</p>}
-    </Card>
-
-    <Card className="space-y-3">
-      <h2 className="text-xl font-bold">{t('recentEvidence')}</h2>
-      {evidence.map((item) => (
-        <article key={item.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 p-3">
-          <Badge>{et(`kind.${item.kind}`)}</Badge>
-          {item.student_code && <span className="font-semibold">{item.student_code}</span>}
-          {item.no_improvement && <Badge>{et('noImprovementBadge')}</Badge>}
-          {item.signed_url && <a className="underline" href={item.signed_url} target="_blank" rel="noreferrer">{et('openFile')}</a>}
-          <span className="text-sm text-slate-600">{item.created_at.slice(0, 10)}</span>
-          {item.suggested_changes && <p className="w-full whitespace-pre-wrap"><strong>{et('suggestedChanges')}:</strong> {item.suggested_changes}</p>}
-        </article>
-      ))}
-      {!evidence.length && <p>{t('noRecords')}</p>}
-    </Card>
+    <Suspense fallback={<PageSkeleton />}>
+      <RecentLists />
+    </Suspense>
   </div>;
 }

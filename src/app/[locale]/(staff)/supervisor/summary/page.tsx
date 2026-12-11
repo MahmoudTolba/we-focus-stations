@@ -8,6 +8,9 @@ import { getComparisonData } from '@/features/kpi/queries';
 import { ComparisonViewSection } from '@/features/kpi/components/comparison';
 import { describeFilters, parseDashboardFilters } from '@/features/reports/filters';
 import { PaperPrintButton } from '@/features/lessons/components/paper-print-button';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
+import { appName, schoolName } from '@/config/app';
+import { getLocale } from 'next-intl/server';
 
 // FR-28 printable summary (browser Save-as-PDF friendly).
 export default async function SupervisorSummaryPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -27,8 +30,13 @@ export default async function SupervisorSummaryPage({ searchParams }: { searchPa
   if (!allowed && filters.classId) notFound();
   const comparison = filters.classId ? await getComparisonData(filters.classId, { from: filters.from, to: filters.to }) : null;
   const t = await getTranslations('reports');
+  const st = await getTranslations('supervisor');
+  const ct = await getTranslations('common');
+  const locale = await getLocale();
   const fmt = await getFormatter();
   return <main className="space-y-5 bg-white text-black print:text-black">
+    <div className="print:hidden"><Breadcrumbs ariaLabel={ct('breadcrumb')} items={[{ label: st('title'), href: '/supervisor' }, { label: t('summaryTitle') }]} /></div>
+    <p className="font-bold">{appName(locale)} · {schoolName(locale)}</p>
     <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
       <div>
         <h1 className="text-2xl font-bold">{t('summaryTitle')}</h1>

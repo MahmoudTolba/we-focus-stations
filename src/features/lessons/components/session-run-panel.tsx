@@ -5,14 +5,12 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { Badge, Button, Input, Select } from '@/components/ui';
 import { useToast } from '@/components/ui/toast';
-import { useRealtimeSession } from '@/hooks/use-realtime-session';
+import { useRealtimeSession, type Rotation, type SessionState } from '@/hooks/use-realtime-session';
 import { useServerClock } from '@/hooks/use-server-clock';
 import { runTimerAction } from '../timer-actions';
 import { calculateRemainingMs } from '../timer';
 import type { Database } from '@/types/database';
 
-type SessionState = Database['public']['Tables']['session_state']['Row'];
-type Rotation = Database['public']['Tables']['rotations']['Row'];
 type Group = { id: string; name: string; display_order: number; memberCount: number };
 type SessionStatus = Database['public']['Enums']['session_status'];
 

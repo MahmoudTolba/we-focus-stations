@@ -1,9 +1,51 @@
 @import 'tailwindcss';
 
-:root { color-scheme: light; }
+/* Design tokens (Task D). Brand = the established teal; semantic colors are
+   chosen for WCAG AA contrast on white. Surface/text tokens are prepared for
+   dark mode via prefers-color-scheme but light mode remains the default. */
+@theme {
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+  --color-brand-900: #134e4a;
+  --color-success-50: #ecfdf3;
+  --color-success-600: #067647;
+  --color-success-700: #05603a;
+  --color-warning-50: #fffaeb;
+  --color-warning-600: #b54718;
+  --color-warning-700: #93370d;
+  --color-danger-50: #fef3f2;
+  --color-danger-600: #b42318;
+  --color-danger-700: #912018;
+  --color-surface: var(--surface);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --shadow-card: 0 1px 3px rgb(16 24 40 / 0.08), 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-pop: 0 12px 24px rgb(16 24 40 / 0.14);
+}
+
+:root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --text: #122033;
+  --text-muted: #475569;
+  --app-bg: #f8fafc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface: #0f172a;
+    --text: #e2e8f0;
+    --text-muted: #a8b8cc;
+    --app-bg: #020617;
+  }
+}
+
 * { box-sizing: border-box; }
-body { margin: 0; background: #f8fafc; color: #122033; }
+body { margin: 0; background: var(--app-bg); color: var(--text); }
 button, input, select { font: inherit; }
-/* Visible keyboard focus for native controls that do not carry the ui
-   component focus classes (e.g. raw textareas). */
+/* Visible keyboard focus for native controls without ui-component classes. */
 textarea:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }

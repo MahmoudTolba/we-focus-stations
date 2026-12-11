@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import { activeNavHref, roleNavItems } from './navigation';
+
+describe('role-based navigation items', () => {
+  it('gives each role its own items', () => {
+    expect(roleNavItems('admin').map((i) => i.href)).toEqual(['/admin', '/admin/classes', '/admin/students']);
+    expect(roleNavItems('teacher').map((i) => i.href)).toContain('/teacher/sessions');
+    expect(roleNavItems('observer').map((i) => i.href)).toEqual(['/observer']);
+    expect(roleNavItems('supervisor').map((i) => i.labelKey)).toEqual(['dashboard', 'reports', 'summaryExports']);
+    expect(roleNavItems('student')).toEqual([]);
+  });
+
+  it('marks the longest prefix as active and strips the locale', () => {
+    expect(activeNavHref('/ar/supervisor/reports/abc', 'supervisor')).toBe('/supervisor#sessions');
+    expect(activeNavHref('/en/supervisor', 'supervisor')).toBe('/supervisor');
+    expect(activeNavHref('/ar/teacher/sessions/abc/run', 'teacher')).toBe('/teacher/sessions');
+    expect(activeNavHref('/ar/teacher', 'teacher')).toBe('/teacher');
+    expect(activeNavHref('/ar/unknown', 'teacher')).toBeNull();
+  });
+});

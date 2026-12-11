@@ -18,7 +18,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return <ToastContext.Provider value={value}>
     {children}
     <div className="fixed bottom-4 end-4 z-[60]" aria-live="polite" aria-atomic="true">
-      {toast && <div role={toast.type === 'error' ? 'alert' : 'status'} className={`rounded-xl px-5 py-4 text-base font-semibold text-white shadow-lg ${toast.type === 'success' ? 'bg-emerald-800' : 'bg-red-800'}`}>{toast.message}</div>}
+      {toast && <div role={toast.type === 'error' ? 'alert' : 'status'} className={`flex items-center gap-2 rounded-xl px-5 py-4 text-base font-semibold text-white shadow-pop ${toast.type === 'success' ? 'bg-success-700' : 'bg-danger-600'}`}><span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-white/20 font-bold">{toast.type === 'success' ? '✓' : '!'}</span>{toast.message}</div>}
     </div>
   </ToastContext.Provider>;
 }

@@ -4,14 +4,12 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge, Card } from '@/components/ui';
 import { SwitchStudentForm } from '@/features/auth/components/ActionForms';
-import { useRealtimeSession } from '@/hooks/use-realtime-session';
+import { useRealtimeSession, type Rotation, type SessionState } from '@/hooks/use-realtime-session';
 import { useServerClock } from '@/hooks/use-server-clock';
 import { calculateRemainingMs } from '../timer';
 import { StudentLearningContent } from '@/features/activities/components/student-learning-content';
-import type { Database } from '@/types/database';
 
-type SessionState = Database['public']['Tables']['session_state']['Row'];
-type Rotation = Database['public']['Tables']['rotations']['Row'];
+
 
 function formatClock(milliseconds: number) {
   const seconds = Math.ceil(Math.max(0, milliseconds) / 1000);
@@ -35,10 +33,10 @@ export function StudentLiveSession({ sessionId, mode, groupId, initialState, ini
   return <>
   <Card className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-bold">{t('liveStatus')}</h2><span className="text-sm" role="status">{status === 'connected' ? timerT('connection.connected') : status === 'polling' ? timerT('connection.polling') : timerT('connection.connecting')}</span></div>
-    <p className="text-lg">{t('phase')}: <strong>{phase}</strong></p>
-    {state?.round && mode === 'stations' && <p>{timerT('round', { number: state.round })}</p>}
-    {mode === 'stations' ? <div className="rounded-2xl bg-teal-50 p-5"><p className="font-semibold">{t('currentStation')}</p><p className="mt-1 text-3xl font-bold">{rotation ? timerT(`station.${rotation.station}`) : t('waitingForTeacher')}</p></div> : <p className="rounded-2xl bg-teal-50 p-5 text-xl font-semibold">{timerT('traditionalLesson')}</p>}
-    {remaining !== null && state?.phase !== 'finished' && !movementActivity && <p className="font-mono text-4xl font-bold tabular-nums" dir="ltr">{formatClock(remaining)}</p>}
+    <p className="text-xl">{t('phase')}: <strong>{phase}</strong></p>
+    {state?.round && mode === 'stations' && <p className="text-lg">{timerT('round', { number: state.round })}</p>}
+    {mode === 'stations' ? <div className="rounded-2xl bg-brand-50 p-6 text-center dark:bg-white/10"><p className="text-lg font-semibold">{t('currentStation')}</p><p className="mt-1 text-4xl font-bold sm:text-5xl">{rotation ? timerT(`station.${rotation.station}`) : t('waitingForTeacher')}</p></div> : <p className="rounded-2xl bg-brand-50 p-6 text-center text-3xl font-semibold dark:bg-white/10">{timerT('traditionalLesson')}</p>}
+    {remaining !== null && state?.phase !== 'finished' && !movementActivity && <p className="text-center font-mono text-6xl font-bold tabular-nums sm:text-7xl" dir="ltr">{formatClock(remaining)}</p>}
     {state?.phase === 'transition' && <p className="rounded-xl border-2 border-teal-800 p-4 text-lg font-bold"><span aria-hidden="true">↔　</span>{timerT('transitionMessage')}</p>}
     {movementActivity && <p className="rounded-xl border-2 border-amber-700 p-4 text-lg font-bold"><span aria-hidden="true">🏃　</span>{t('movementDeviceReminder')}</p>}
     {state?.phase === 'station' && rotation && !movementActivity && <div className="border-t border-slate-200 pt-4"><p className="font-semibold">{t('activity')}</p><p className="mt-1">{t('activityPlaceholder')}</p></div>}

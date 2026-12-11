@@ -13,9 +13,13 @@ export async function getTeacherSessions(teacherId: string, filters: { status?: 
 
 export async function getSessionPlanning(sessionId: string) {
   const supabase = await createClient();
-  const [session, roster, groups, members, rotations, activities, templates, sessions, attendance] = await Promise.all([
-    supabase.from('sessions').select('id,class_id,teacher_id,lesson_title,session_date,start_time,end_time,measurement_type,mode,status,approved_at').eq('id', sessionId).maybeSingle(),
-    supabase.from('sessions').select('class_id').eq('id', sessionId).maybeSingle().then(async ({ data }) => data ? supabase.from('students').select('id,code,display_name').eq('class_id', data.class_id).order('code') : { data: null, error: null }),
+  const { data: session } = await supabase.from('sessions')
+    .select('id,class_id,teacher_id,lesson_title,session_date,start_time,end_time,measurement_type,mode,status,approved_at')
+    .eq('id', sessionId).maybeSingle();
+  const [roster, groups, members, rotations, activities, templates, sessions, attendance] = await Promise.all([
+    session
+      ? supabase.from('students').select('id,code,display_name').eq('class_id', session.class_id).order('code')
+      : Promise.resolve({ data: null, error: null }),
     supabase.from('groups').select('id,name,display_order').eq('session_id', sessionId).order('display_order'),
     supabase.from('group_members').select('group_id,student_id').eq('session_id', sessionId),
     supabase.from('rotations').select('group_id,round,station').eq('session_id', sessionId).order('round'),
@@ -24,7 +28,7 @@ export async function getSessionPlanning(sessionId: string) {
     supabase.from('sessions').select('id,lesson_title').order('session_date', { ascending: false }).limit(50),
     supabase.from('attendance').select('student_id,status').eq('session_id', sessionId),
   ]);
-  return { session: session.data, roster: roster.data ?? [], groups: groups.data ?? [], members: members.data ?? [], rotations: rotations.data ?? [], activities: activities.data ?? [], templates: templates.data ?? [], sessions: sessions.data ?? [], attendance: attendance.data ?? [] };
+  return { session, roster: roster.data ?? [], groups: groups.data ?? [], members: members.data ?? [], rotations: rotations.data ?? [], activities: activities.data ?? [], templates: templates.data ?? [], sessions: sessions.data ?? [], attendance: attendance.data ?? [] };
 }
 
 export type QuickEntryAssessment = { id: string; kind: 'pre' | 'post'; version: number };

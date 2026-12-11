@@ -6,20 +6,31 @@ import { getQuickEntryData, getSessionPlanning } from '@/features/lessons/querie
 import { GroupPlanner } from '@/features/lessons/components/group-planner';
 import { SessionActions } from '@/features/lessons/components/session-actions';
 import { QuickEntryGrid } from '@/features/lessons/components/quick-entry-grid';
-import { Badge, Card } from '@/components/ui';
+import { Badge, Card, sessionStatusTone } from '@/components/ui';
 import { Link } from '@/i18n/navigation';
 import type { GroupName } from '@/features/lessons/planning';
 import { GenerateJoinCodeForm } from '@/features/auth/components/ActionForms';
 import { getSessionActivityWorkspace } from '@/features/activities/queries';
-import { ActivityWorkspace } from '@/features/activities/components/activity-workspace';
 import { getSessionAssessmentWorkspace } from '@/features/assessments/queries';
-import { AssessmentWorkspace } from '@/features/assessments/components/assessment-workspace';
+import { PageSkeleton } from '@/components/ui/page-skeleton';
+import dynamic from 'next/dynamic';
+
+const ActivityWorkspace = dynamic(
+  () => import('@/features/activities/components/activity-workspace').then((m) => m.ActivityWorkspace),
+  { loading: () => <PageSkeleton /> },
+);
+const AssessmentWorkspace = dynamic(
+  () => import('@/features/assessments/components/assessment-workspace').then((m) => m.AssessmentWorkspace),
+  { loading: () => <PageSkeleton /> },
+);
 import { getSessionRedirections } from '@/features/redirections/queries';
 import { AlertLog } from '@/features/redirections/components/alert-log';
 import { getSessionQualitativeNotes } from '@/features/notes/queries';
 import { QualitativeNotes } from '@/features/notes/components/qualitative-notes';
 import { getSessionEvidence } from '@/features/evidence/queries';
 import { EvidencePanel } from '@/features/evidence/components/evidence-panel';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default async function SessionPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const user = await requireRole('teacher','admin'); const { sessionId } = await params; const data = await getSessionPlanning(sessionId);
@@ -34,7 +45,7 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
     getQuickEntryData(sessionId),
     getSessionRedirections(sessionId), getSessionQualitativeNotes(sessionId), getSessionEvidence(sessionId),
   ]);
-  const rt = await getTranslations('redirections'); const nt = await getTranslations('notes'); const et = await getTranslations('evidence'); const kt = await getTranslations('kpi');
+  const rt = await getTranslations('redirections'); const nt = await getTranslations('notes'); const et = await getTranslations('evidence'); const kt = await getTranslations('kpi'); const ct = await getTranslations('common');
   const defaultAssessmentId = (
     (data.session.measurement_type === 'pre' ? quickEntry.assessments.find((a) => a.kind === 'pre') : undefined)
     ?? quickEntry.assessments.find((a) => a.kind === 'post')
@@ -45,8 +56,46 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
   const resultsLocked = data.session.status === 'finished' || data.session.approved_at !== null;
   const presentStudents = data.roster.filter((student) => data.attendance.some((record) => record.student_id === student.id && record.status === 'present'));
   return <div className="space-y-5">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-3xl font-bold">{data.session.lesson_title}</h1><p>{data.session.session_date} · {data.session.start_time.slice(0,5)}–{data.session.end_time.slice(0,5)}</p></div><div className="flex items-center gap-3">{!locked && <Link className="underline" href={`/teacher/sessions/${sessionId}/edit`}>{t('editSession')}</Link>}<Link className="underline" href={`/teacher/sessions/${sessionId}/report`}>{kt('reportLink')}</Link><Badge>{t(`statuses.${data.session.status}`)}</Badge></div></div>
-    <Card><h2 className="mb-3 text-xl font-bold">{t('sessionWorkflow')}</h2><SessionActions sessionId={sessionId} status={data.session.status} approved={!!data.session.approved_at} sources={allSessions ?? []} templates={data.templates} /></Card>
+    <Breadcrumbs ariaLabel={ct('breadcrumb')} items={[{ label: t('sessions'), href: '/teacher/sessions' }, { label: data.session.lesson_title }]} />
+    <PageHeader
+      title={data.session.lesson_title}
+      description={`${data.session.session_date} · ${data.session.start_time.slice(0, 5)}–${data.session.end_time.slice(0, 5)}`}
+      actions={<>
+        {!locked && <Link className="inline-flex min-h-12 items-center underline" href={`/teacher/sessions/${sessionId}/edit`}>{t('editSession')}</Link>}
+        <Link className="inline-flex min-h-12 items-center underline" href={`/teacher/sessions/${sessionId}/report`}>{kt('reportLink')}</Link>
+        <Badge tone={sessionStatusTone(data.session.status)}>{t(`statuses.${data.session.status}`)}</Badge>
+      </>}
+    />
+    {(() => {
+      const steps = [
+        { label: t('stepDetails'), href: '#workflow' },
+        ...(data.session.mode === 'stations' ? [{ label: t('quick.groups'), href: '#groups' }] : []),
+        { label: t('quick.activities'), href: '#activities' },
+        { label: t('quick.tests'), href: '#tests' },
+        { label: kt('stepRun'), href: `/teacher/sessions/${sessionId}/run` },
+        { label: kt('stepReport'), href: `/teacher/sessions/${sessionId}/report` },
+      ];
+      const currentIndex = data.session.status === 'finished' ? steps.length - 1
+        : data.session.status === 'running' ? steps.length - 2
+          : data.session.status === 'ready' ? (data.session.mode === 'stations' ? 1 : 2)
+            : 0;
+      return <ol className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-surface p-3 shadow-card" aria-label={t('sessionWorkflow')}>
+        {steps.map((step, index) => (
+          <li key={step.label} className="flex items-center gap-1">
+            <a
+              href={step.href}
+              aria-current={index === currentIndex ? 'step' : undefined}
+              className={`flex min-h-12 items-center gap-2 rounded-xl px-3 font-semibold ${index === currentIndex ? 'bg-brand-800 text-white' : index < currentIndex ? 'text-brand-800 dark:text-brand-100' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-white/10'}`}
+            >
+              <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${index === currentIndex ? 'bg-white/20' : 'bg-slate-200 dark:bg-white/10'}`}>{index + 1}</span>
+              {step.label}
+            </a>
+            {index < steps.length - 1 && <span aria-hidden="true" className="inline-block text-slate-400 rtl:-scale-x-100">→</span>}
+          </li>
+        ))}
+      </ol>;
+    })()}
+    <Card id="workflow"><h2 className="mb-3 text-xl font-bold">{t('sessionWorkflow')}</h2><SessionActions sessionId={sessionId} status={data.session.status} approved={!!data.session.approved_at} sources={allSessions ?? []} templates={data.templates} /></Card>
     {user.role === 'teacher' && ['ready','running'].includes(data.session.status) && <section aria-label={t('joinCode')}><h2 className="mb-3 text-2xl font-bold">{t('joinCode')}</h2><GenerateJoinCodeForm sessionId={sessionId} /></section>}
     <nav className="flex flex-wrap gap-3">{['groups','activities','tests','students','alerts','notes','evidence'].map((key) => <a className="min-h-12 content-center rounded-xl border bg-white px-4" href={`#${key}`} key={key}>{t(`quick.${key}`)}</a>)}</nav>
     {data.session.mode === 'stations' && <section id="groups" className="space-y-3"><h2 className="text-2xl font-bold">{t('groups')}</h2><GroupPlanner sessionId={sessionId} roster={data.roster} initialGroups={initial} locked={locked} /></section>}

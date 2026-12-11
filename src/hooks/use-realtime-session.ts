@@ -3,10 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/browser';
 import { useServerClock } from './use-server-clock';
+import { ROTATION_COLUMNS, SESSION_STATE_COLUMNS } from '@/features/lessons/timer';
 import type { Database } from '@/types/database';
 
-type SessionState = Database['public']['Tables']['session_state']['Row'];
-type Rotation = Database['public']['Tables']['rotations']['Row'];
+export type SessionState = Pick<
+  Database['public']['Tables']['session_state']['Row'],
+  'session_id' | 'phase' | 'round' | 'active_assessment_id' | 'phase_durations' | 'phase_started_at' | 'paused_at' | 'paused_ms_total' | 'updated_at'
+>;
+export type Rotation = Pick<Database['public']['Tables']['rotations']['Row'], 'id' | 'group_id' | 'round' | 'station'>;
 export type RealtimeStatus = 'connecting' | 'connected' | 'polling';
 
 export function useRealtimeSession(sessionId: string, initialState: SessionState | null, initialRotations: Rotation[]) {
@@ -18,8 +22,8 @@ export function useRealtimeSession(sessionId: string, initialState: SessionState
 
   const refresh = useCallback(async () => {
     const [{ data: nextState }, { data: nextRotations }] = await Promise.all([
-      supabase.from('session_state').select('*').eq('session_id', sessionId).maybeSingle(),
-      supabase.from('rotations').select('*').eq('session_id', sessionId).order('round'),
+      supabase.from('session_state').select(SESSION_STATE_COLUMNS).eq('session_id', sessionId).maybeSingle(),
+      supabase.from('rotations').select(ROTATION_COLUMNS).eq('session_id', sessionId).order('round'),
     ]);
     setState(nextState);
     setRotations(nextRotations ?? []);

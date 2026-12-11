@@ -3,13 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui';
-import { useRealtimeSession } from '@/hooks/use-realtime-session';
+import { useRealtimeSession, type Rotation, type SessionState } from '@/hooks/use-realtime-session';
 import { useServerClock } from '@/hooks/use-server-clock';
 import { calculateRemainingMs } from '../timer';
-import type { Database } from '@/types/database';
 
-type SessionState = Database['public']['Tables']['session_state']['Row'];
-type Rotation = Database['public']['Tables']['rotations']['Row'];
+
 type Group = { id: string; name: string; display_order: number };
 
 function formatClock(milliseconds: number) {
@@ -57,7 +55,7 @@ export function SessionDisplayBoard({ sessionId, title, mode, initialState, init
     else await document.documentElement.requestFullscreen();
   }
 
-  return <main className="min-h-screen p-4 sm:p-8">
+  return <main className="flex h-dvh flex-col overflow-hidden p-4 sm:p-8">
     <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xl opacity-80">{title}</p><h1 className="text-3xl font-bold sm:text-5xl">{t('title')}</h1></div><div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setSound((value) => !value)} aria-pressed={sound}>{sound ? '🔊' : '🔈'} {sound ? t('soundOn') : t('soundOff')}</Button><Button variant="secondary" onClick={toggleFullscreen}>{fullscreen ? t('exitFullscreen') : t('fullscreen')}</Button><span className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/30 px-4" role="status"><span aria-hidden="true">{status === 'connected' ? '●' : '◌'}</span>{status === 'connected' ? timerT('connection.connected') : status === 'polling' ? timerT('connection.polling') : timerT('connection.connecting')}</span></div></header>
     <section className="mt-6 rounded-3xl bg-white/10 p-4 text-center sm:mt-8 sm:p-8">
       <p className="text-2xl font-semibold sm:text-4xl">{phaseLabel}</p>
@@ -67,6 +65,6 @@ export function SessionDisplayBoard({ sessionId, title, mode, initialState, init
       {state?.phase === 'transition' && <p className="mt-5 rounded-2xl bg-white p-4 text-2xl font-bold text-slate-950 sm:text-4xl"><span aria-hidden="true">↔　</span>{t('transitionMessage')}</p>}
       {state?.phase === 'finished' && <p className="mt-4 text-2xl font-bold">{t('finished')}</p>}
     </section>
-    {mode === 'stations' ? <section className="mt-6 overflow-x-auto rounded-2xl bg-white text-slate-950 sm:mt-8"><table className="w-full text-start text-xl sm:text-3xl"><thead><tr className="border-b-2 border-slate-200"><th className="p-4">{t('group')}</th><th className="p-4">{t('currentStation')}</th><th className="p-4">{t('nextStation')}</th></tr></thead><tbody>{rows.map((group) => <tr key={group.id} className="border-b border-slate-200 last:border-0"><th scope="row" className="p-4">{timerT('group')} {group.name}</th><td className="p-4"><span aria-hidden="true">{group.current ? '● ' : '— '}</span>{group.current ? timerT(`station.${group.current}`) : t('notApplicable')}</td><td className="p-4"><span aria-hidden="true">{group.next ? '→ ' : '— '}</span>{group.next ? timerT(`station.${group.next}`) : t('notApplicable')}</td></tr>)}</tbody></table></section> : <section className="mt-8 rounded-2xl bg-white p-6 text-center text-2xl font-semibold text-slate-950"><span aria-hidden="true">📘　</span>{t('traditionalNoStations')}</section>}
+    {mode === 'stations' ? <section className="mt-6 overflow-x-auto rounded-2xl bg-white text-slate-950 sm:mt-8"><table className="w-full text-start text-xl sm:text-3xl"><thead><tr className="border-b-2 border-slate-200"><th className="p-4">{t('group')}</th><th className="p-4">{t('currentStation')}</th><th className="p-4">{t('nextStation')}</th></tr></thead><tbody>{rows.map((group) => <tr key={group.id} className="border-b border-slate-200 last:border-0"><th scope="row" className="p-4">{timerT('group')} {group.name}</th><td className="p-4"><span aria-hidden="true">{group.current ? '● ' : '— '}</span>{group.current ? timerT(`station.${group.current}`) : t('notApplicable')}</td><td className="p-4"><span aria-hidden="true" className="inline-block rtl:-scale-x-100">{group.next ? '→ ' : '— '}</span>{group.next ? timerT(`station.${group.next}`) : t('notApplicable')}</td></tr>)}</tbody></table></section> : <section className="mt-8 rounded-2xl bg-white p-6 text-center text-2xl font-semibold text-slate-950"><span aria-hidden="true">📘　</span>{t('traditionalNoStations')}</section>}
   </main>;
 }

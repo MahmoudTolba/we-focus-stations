@@ -1,4 +1,5 @@
-import { getFormatter, getTranslations } from 'next-intl/server';
+import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
+import { appName, schoolName } from '@/config/app';
 import { Badge, Card } from '@/components/ui';
 import { classifyAlert } from '@/features/redirections/classification';
 import type { KpiResult } from '../kpi';
@@ -21,6 +22,7 @@ export async function SessionReport({ data }: { data: SessionReportData }) {
   const ct = await getTranslations('common');
   const rt = await getTranslations('redirections');
   const fmt = await getFormatter();
+  const locale = await getLocale();
   const { kpis, counts } = data;
   const num = (v: number) => formatKpiNumber(fmt, v);
   const kpiRows: { label: string; kpi: KpiResult; unit: 'percent' | 'score' | 'count'; denLabel: string }[] = [
@@ -32,6 +34,7 @@ export async function SessionReport({ data }: { data: SessionReportData }) {
 
   return <div className="space-y-5">
     <Card>
+      <p className="text-sm font-semibold text-teal-800">{appName(locale)} · {schoolName(locale)}</p>
       <h1 className="text-3xl font-bold">{t('reportTitle')}</h1>
       <p className="mt-2 text-slate-600">{data.session.lesson_title} · {fmt.dateTime(new Date(`${data.session.session_date}T00:00:00`), { dateStyle: 'medium' })}</p>
     </Card>

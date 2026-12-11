@@ -1,3 +1,7 @@
+export const SESSION_STATE_COLUMNS =
+  'session_id,phase,round,active_assessment_id,phase_durations,phase_started_at,paused_at,paused_ms_total,updated_at' as const;
+export const ROTATION_COLUMNS = 'id,group_id,round,station' as const;
+
 export type TimerMode = 'stations' | 'traditional';
 export type TimerPhase = 'setup' | 'station' | 'transition' | 'exit' | 'assessment' | 'feedback' | 'finished';
 

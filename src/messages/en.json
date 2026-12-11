@@ -1,10 +1,17 @@
 {
   "metadata": {
-    "title": "Focus Stations | WE South Sinai",
+    "title": "WE Tur Sinai",
     "description": "Manage focus stations and measure their impact during lessons."
   },
   "common": {
     "home": "Home",
+    "changelog": "Changelog",
+    "breadcrumb": "Breadcrumb navigation",
+    "errorTitle": "Unexpected error",
+    "errorMessage": "This page could not be loaded. Please try again.",
+    "tryAgain": "Try again",
+    "notFoundTitle": "Page not found",
+    "notFoundMessage": "The requested page is not available.",
     "login": "Log in",
     "language": "العربية",
     "saveSuccess": "Saved successfully",
@@ -14,8 +21,8 @@
     "loading": "Please wait…"
   },
   "landing": {
-    "eyebrow": "WE Applied Technology School, South Sinai",
-    "title": "Focus Stations",
+    "eyebrow": "WE School of Applied Technology · Tur Sinai",
+    "title": "WE Tur Sinai",
     "description": "Tools that help teachers prepare lessons, run stations, guide group transitions, and measure outcomes.",
     "loginCta": "Log in",
     "stations": "Three learning stations",
@@ -66,7 +73,15 @@
     "changePassword": "Change password",
     "logout": "Log out",
     "display": "Class display",
-    "primary": "Primary navigation"
+    "primary": "Primary navigation",
+    "dashboard": "Dashboard",
+    "users": "Users",
+    "classes": "Classes",
+    "students": "Students",
+    "reports": "Reports",
+    "summaryExports": "Summary & exports",
+    "closeMenu": "Close menu",
+    "userMenu": "User menu"
   },
   "roles": {
     "admin": "Administrator",
@@ -259,6 +274,7 @@
     "notRecorded": "Not recorded",
     "present": "Present",
     "absent": "Absent",
+    "stepDetails": "Details",
     "quickEntry": "Quick entry",
     "quickEntryHelp": "One row per student: attendance, individual task completion, and test score. Save each row separately; re-saving the same row never duplicates data.",
     "assessment": "Test",
@@ -494,7 +510,9 @@
     "backToSession": "Back to session",
     "backToSupervisor": "Back to supervisor workspace",
     "notAvailableShort": "Not available",
-    "referenceShort": "reference"
+    "referenceShort": "reference",
+    "stepRun": "Run",
+    "stepReport": "Report"
   },
   "reports": {
     "dashboardTitle": "Impact dashboard",

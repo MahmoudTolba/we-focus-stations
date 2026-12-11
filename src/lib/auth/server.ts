@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { cache } from 'react';
 import { getLocale } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -15,7 +16,9 @@ export type CurrentUser = {
   studentId: string | null;
 };
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+// Per-request memoisation: layout and page share one auth+profile lookup.
+// getUser() (full JWT validation) stays — a security decision needs it.
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return null;
@@ -35,7 +38,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     locale: profile.locale === 'en' ? 'en' : 'ar',
     studentId: profile.student_id,
   };
-}
+});
 
 export async function requireRole(...roles: AppRole[]): Promise<CurrentUser> {
   const locale = await getLocale();

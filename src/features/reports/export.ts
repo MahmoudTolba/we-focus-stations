@@ -67,8 +67,9 @@ function escapeCsvField(value: string | number | null): string {
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-export function toCsv(rows: ExportRow[], meta: { generatedAt: string; filtersDescription: string }): string {
+export function toCsv(rows: ExportRow[], meta: { generatedAt: string; filtersDescription: string; appLine?: string }): string {
   const lines = [
+    ...(meta.appLine ? [`# app: ${meta.appLine}`] : []),
     `# generated_at: ${meta.generatedAt}`,
     `# filters: ${meta.filtersDescription}`,
     EXPORT_HEADERS.join(','),
@@ -81,8 +82,9 @@ export function toCsv(rows: ExportRow[], meta: { generatedAt: string; filtersDes
 }
 
 export type SheetCell = string | number;
-export function toSheetRows(rows: ExportRow[], meta: { generatedAt: string; filtersDescription: string }): SheetCell[][] {
+export function toSheetRows(rows: ExportRow[], meta: { generatedAt: string; filtersDescription: string; appLine?: string }): SheetCell[][] {
   const metaRows: SheetCell[][] = [
+    ...(meta.appLine ? [['app', meta.appLine] as SheetCell[]] : []),
     ['generated_at', meta.generatedAt],
     ['filters', meta.filtersDescription],
     [],

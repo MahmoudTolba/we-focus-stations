@@ -5,6 +5,7 @@ import { describeFilters, parseDashboardFilters } from '@/features/reports/filte
 import { getExportRows } from '@/features/reports/queries';
 import { toCsv, toSheetRows } from '@/features/reports/export';
 import { buildXlsx } from '@/features/reports/xlsx';
+import { APP_VERSION, appName } from '@/config/app';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,7 @@ async function handleExport(request: NextRequest): Promise<NextResponse> {
     classIds,
     teacherId: role === 'teacher' ? auth.user.id : null,
   });
-  const meta = { generatedAt: new Date().toISOString(), filtersDescription: describeFilters(filters) };
+  const meta = { generatedAt: new Date().toISOString(), filtersDescription: describeFilters(filters), appLine: `${appName('en')} v${APP_VERSION}` };
   if (format === 'xlsx') {
     const bytes = buildXlsx(toSheetRows(rows, meta));
     return new NextResponse(Buffer.from(bytes), {
