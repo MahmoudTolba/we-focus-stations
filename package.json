@@ -10,6 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "e2e:setup": "node scripts/e2e-setup.mjs",
+    "e2e:cleanup": "node scripts/e2e-cleanup.mjs",
+    "e2e:journey": "playwright test e2e/at03-activities.spec.ts e2e/at06-reports.spec.ts e2e/at07-reconnect.spec.ts",
+    "e2e:report": "playwright show-report",
     "db:types": "node scripts/db-types.mjs",
     "release:patch": "npm version patch --no-git-tag-version",
     "release:minor": "npm version minor --no-git-tag-version"

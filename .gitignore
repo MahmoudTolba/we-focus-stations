@@ -6,6 +6,7 @@ playwright-report/
 test-results/
 backups/
 .env*
+.env.e2e
 !.env.example
 *.tsbuildinfo
 next-env.d.ts
