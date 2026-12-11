@@ -22,6 +22,24 @@ export function gradeAttempt(questions: GradeQuestion[], answers: Record<string,
   return { autoScore, score: hasOpenQuestions ? null : autoScore, feedback, status: hasOpenQuestions ? 'submitted' as const : 'graded' as const };
 }
 
+export type StudentQuestionRow = {
+  question_id: string;
+  question_type: string;
+  body: string;
+  options: unknown;
+  correct_answer: unknown;
+  feedback: string | null;
+  points: number;
+};
+
+// Defense in depth on top of the database masking in
+// get_current_student_questions: strip keys and feedback before any question
+// row reaches the browser unless the test is closed (FR-16).
+export function studentSafeQuestions<T extends StudentQuestionRow>(questions: readonly T[], revealKey: boolean): T[] {
+  if (revealKey) return [...questions];
+  return questions.map((question) => ({ ...question, correct_answer: null, feedback: null }) as T);
+}
+
 export function studentVisibleQuestion(question: GradeQuestion, assessmentClosed: boolean) {
   return {
     id: question.id,

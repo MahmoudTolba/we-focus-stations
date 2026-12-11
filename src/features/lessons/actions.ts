@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import type { Database } from '@/types/database';
 import { canTransition } from './planning';
 import { attendanceSchema, copyActivitiesSchema, createTemplateSchema, sessionSchema, sessionTransitionSchema } from './schemas';
 
@@ -79,6 +80,84 @@ export async function assignGroupsAction(input: unknown): Promise<Result<null>> 
   return { ok: true, data: null };
 }
 
+type ActivityContent = {
+  station: Database['public']['Enums']['station_code']; title: string; instructions: string;
+  duration_min: number; materials: string; steps: string; safety_rules: string;
+  external_url: string | null; kahoot_url: string | null;
+  questions?: QuestionContent[];
+};
+type QuestionContent = {
+  type: Database['public']['Enums']['question_type']; body: string;
+  options: Database['public']['Tables']['questions']['Row']['options'];
+  correct_answer: Database['public']['Tables']['questions']['Row']['correct_answer'];
+  feedback: string | null; points: number; display_order: number;
+};
+
+function toActivityContent(row: Record<string, unknown>): ActivityContent {
+  return {
+    station: row.station as ActivityContent['station'],
+    title: String(row.title ?? ''),
+    instructions: String(row.instructions ?? ''),
+    duration_min: Number(row.duration_min ?? 7),
+    materials: String(row.materials ?? ''),
+    steps: String(row.steps ?? ''),
+    safety_rules: String(row.safety_rules ?? ''),
+    external_url: typeof row.external_url === 'string' ? row.external_url : null,
+    kahoot_url: typeof row.kahoot_url === 'string' ? row.kahoot_url : null,
+  };
+}
+
+// Copies activity content and its questions into the target session.
+// Student results (submissions, scores, participation, completion) and
+// uploaded files are never copied (FR-04 / FR-10).
+async function insertCopiedActivities(
+  supabase: Awaited<ReturnType<typeof createClient>>, targetSessionId: string, userId: string, activities: ActivityContent[],
+) {
+  if (!activities.length) return true;
+  const rows = activities.map((activity) => ({
+    station: activity.station, title: activity.title, instructions: activity.instructions,
+    duration_min: activity.duration_min, materials: activity.materials, steps: activity.steps,
+    safety_rules: activity.safety_rules, external_url: activity.external_url, kahoot_url: activity.kahoot_url,
+    session_id: targetSessionId, created_by: userId,
+  }));
+  const { error } = await supabase.from('activities').upsert(rows as unknown as Database['public']['Tables']['activities']['Insert'][], { onConflict: 'session_id,station' });
+  if (error) return false;
+  const { data: targets, error: targetError } = await supabase.from('activities').select('id,station').eq('session_id', targetSessionId);
+  if (targetError || !targets) return false;
+  const idByStation = new Map(targets.map((activity) => [activity.station, activity.id]));
+  for (const activity of activities) {
+    const targetActivityId = idByStation.get(activity.station);
+    const questions = activity.questions ?? [];
+    if (!targetActivityId || !questions.length) continue;
+    const { error: deleteError } = await supabase.from('questions').delete().eq('activity_id', targetActivityId);
+    if (deleteError) return false;
+    const { error: insertError } = await supabase.from('questions').insert(questions.map((question, index) => ({
+      activity_id: targetActivityId, type: question.type, body: question.body, options: question.options,
+      correct_answer: question.correct_answer, feedback: question.feedback,
+      points: question.points, display_order: question.display_order || index + 1,
+    })) as unknown as Database['public']['Tables']['questions']['Insert'][]);
+    if (insertError) return false;
+  }
+  return true;
+}
+
+async function fetchActivityContent(supabase: Awaited<ReturnType<typeof createClient>>, sessionId: string): Promise<ActivityContent[] | null> {
+  const { data: activities, error } = await supabase.from('activities').select('*').eq('session_id', sessionId);
+  if (error) return null;
+  const rows = (activities ?? []) as unknown as Record<string, unknown>[];
+  const ids = rows.map((row) => String(row.id));
+  const { data: questions } = ids.length
+    ? await supabase.from('questions').select('*').in('activity_id', ids).order('display_order')
+    : { data: [] };
+  const byActivity = new Map<string, QuestionContent[]>();
+  for (const question of (questions ?? []) as unknown as (QuestionContent & { activity_id: string })[]) {
+    const list = byActivity.get(question.activity_id) ?? [];
+    list.push(question);
+    byActivity.set(question.activity_id, list);
+  }
+  return rows.map((row) => ({ ...toActivityContent(row), questions: byActivity.get(String(row.id)) ?? [] }));
+}
+
 export async function createSessionTemplateAction(input: unknown): Promise<Result<{ id: string }>> {
   const parsed = createTemplateSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'invalid_input' };
@@ -86,11 +165,11 @@ export async function createSessionTemplateAction(input: unknown): Promise<Resul
   const supabase = await createClient();
   const { data: session, error: sessionError } = await supabase.from('sessions').select('id,class_id,teacher_id,lesson_title').eq('id', parsed.data.sessionId).maybeSingle();
   if (sessionError || !session || (user.role === 'teacher' && session.teacher_id !== user.id)) return { ok: false, error: 'source_unavailable' };
-  const { data: activities, error: activityError } = await supabase.from('activities').select('station,title,instructions,duration_min,external_url,kahoot_url').eq('session_id', session.id);
-  if (activityError) return { ok: false, error: 'save_failed' };
+  const activities = await fetchActivityContent(supabase, session.id);
+  if (!activities) return { ok: false, error: 'save_failed' };
   const { data, error } = await supabase.from('session_templates').insert({
     created_by: user.id, class_id: session.class_id, name: parsed.data.name, lesson_title: session.lesson_title,
-    configuration: { activities: activities ?? [] },
+    configuration: { activities },
   }).select('id').single();
   if (error || !data) return { ok: false, error: 'save_failed' };
   revalidatePath(`/teacher/sessions/${session.id}`);
@@ -108,14 +187,11 @@ export async function copySessionActivitiesAction(input: unknown): Promise<Resul
   const source = sessions.find((item) => item.id === parsed.data.sourceSessionId)!;
   if (user.role === 'teacher' && (target.teacher_id !== user.id || source.teacher_id !== user.id)) return { ok: false, error: 'permission_denied' };
   if (!['draft', 'ready'].includes(target.status) || target.approved_at) return { ok: false, error: 'session_locked' };
-  const { data: activities, error: activityError } = await supabase.from('activities').select('station,title,instructions,duration_min,external_url,kahoot_url').eq('session_id', source.id);
-  if (activityError) return { ok: false, error: 'source_unavailable' };
-  if (activities?.length) {
-    const { error } = await supabase.from('activities').upsert(activities.map((activity) => ({ ...activity, session_id: target.id, created_by: user.id })), { onConflict: 'session_id,station' });
-    if (error) return { ok: false, error: 'save_failed' };
-  }
+  const activities = await fetchActivityContent(supabase, source.id);
+  if (!activities) return { ok: false, error: 'source_unavailable' };
+  if (!await insertCopiedActivities(supabase, target.id, user.id, activities)) return { ok: false, error: 'save_failed' };
   revalidatePath(`/teacher/sessions/${target.id}`);
-  return { ok: true, data: { copied: activities?.length ?? 0 } };
+  return { ok: true, data: { copied: activities.length } };
 }
 
 export async function copyTemplateActivitiesAction(input: unknown): Promise<Result<{ copied: number }>> {
@@ -129,13 +205,33 @@ export async function copyTemplateActivitiesAction(input: unknown): Promise<Resu
   if (!target || !template) return { ok: false, error: 'source_unavailable' };
   if (user.role === 'teacher' && (target.teacher_id !== user.id || template.created_by !== user.id && template.class_id !== target.class_id)) return { ok: false, error: 'permission_denied' };
   if (!['draft', 'ready'].includes(target.status) || target.approved_at) return { ok: false, error: 'session_locked' };
-  const activityListSchema = z.array(z.object({ station: z.enum(['digital','movement','writing']), title: z.string().min(1), instructions: z.string(), duration_min: z.number().int().min(1).max(60), external_url: z.string().nullable(), kahoot_url: z.string().nullable() }));
+  const questionSchema = z.object({
+    type: z.enum(['mcq', 'true_false', 'open']), body: z.string().min(1), options: z.unknown().nullable().optional(),
+    correct_answer: z.unknown().nullable().optional(), feedback: z.string().nullable().optional(),
+    points: z.number().min(0).max(500), display_order: z.number().int().min(1).optional(),
+  });
+  const activityListSchema = z.array(z.object({
+    station: z.enum(['digital', 'movement', 'writing']), title: z.string().min(1), instructions: z.string(),
+    duration_min: z.number().int().min(1).max(60), external_url: z.string().nullable().optional(),
+    kahoot_url: z.string().nullable().optional(), materials: z.string().optional(), steps: z.string().optional(),
+    safety_rules: z.string().optional(), questions: z.array(questionSchema).optional(),
+  }));
   const configuration = z.object({ activities: activityListSchema }).safeParse(template.configuration);
   if (!configuration.success) return { ok: false, error: 'source_unavailable' };
-  if (configuration.data.activities.length) {
-    const { error } = await supabase.from('activities').upsert(configuration.data.activities.map((activity) => ({ ...activity, session_id: target.id, created_by: user.id })), { onConflict: 'session_id,station' });
-    if (error) return { ok: false, error: 'save_failed' };
-  }
+  const activities: ActivityContent[] = configuration.data.activities.map((activity) => ({
+    station: activity.station, title: activity.title, instructions: activity.instructions,
+    duration_min: activity.duration_min, materials: activity.materials ?? '', steps: activity.steps ?? '',
+    safety_rules: activity.safety_rules ?? '', external_url: activity.external_url ?? null,
+    kahoot_url: activity.kahoot_url ?? null,
+    questions: (activity.questions ?? []).map((question, questionIndex) => ({
+      type: question.type, body: question.body,
+      options: (question.options ?? null) as QuestionContent['options'],
+      correct_answer: (question.correct_answer ?? null) as QuestionContent['correct_answer'],
+      feedback: question.feedback ?? null, points: question.points,
+      display_order: question.display_order ?? questionIndex + 1,
+    })),
+  }));
+  if (!await insertCopiedActivities(supabase, target.id, user.id, activities)) return { ok: false, error: 'save_failed' };
   revalidatePath(`/teacher/sessions/${target.id}`);
   return { ok: true, data: { copied: configuration.data.activities.length } };
 }

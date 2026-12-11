@@ -6,7 +6,7 @@ import { getSessionPlanning } from '@/features/lessons/queries';
 import { GroupPlanner } from '@/features/lessons/components/group-planner';
 import { SessionActions } from '@/features/lessons/components/session-actions';
 import { AttendanceForm } from '@/features/lessons/components/attendance-form';
-import { Badge, Card, EmptyState } from '@/components/ui';
+import { Badge, Card } from '@/components/ui';
 import { Link } from '@/i18n/navigation';
 import type { GroupName } from '@/features/lessons/planning';
 import { GenerateJoinCodeForm } from '@/features/auth/components/ActionForms';

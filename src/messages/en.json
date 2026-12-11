@@ -503,6 +503,7 @@
     "resultSource": "Result source",
     "paper": "Paper",
     "kahootManual": "Kahoot (entered manually)",
+    "kahootResults": "Kahoot results (entered manually)",
     "saveResult": "Save result",
     "resultSaved": "Result saved.",
     "completionRecords": "Individual task completion",

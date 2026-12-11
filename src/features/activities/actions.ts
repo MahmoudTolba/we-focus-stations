@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { activityAnswersSchema, activityFileSchema, activityQuestionsSchema, activitySchema, activitySubmissionGradeSchema, participationSchema } from './schemas';
+import { activityAnswersSchema, activityFileSchema, activityQuestionsSchema, activitySchema, activitySubmissionGradeSchema, kahootResultSchema, participationSchema } from './schemas';
+import { particleQuestions } from './seed-data';
 
 type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: 'invalid_input' | 'permission_denied' | 'session_locked' | 'save_failed' | 'upload_failed' | 'file_not_allowed' | 'questions_exist' | 'not_available' };
 type Rpc = (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code: string } | null }>;
@@ -56,14 +57,6 @@ export async function saveActivityQuestionsAction(input: unknown): Promise<Actio
   return { ok: true, data: null };
 }
 
-const particleQuestions = [
-  { type: 'true_false', body: 'تكون جسيمات المادة الصلبة متقاربة وتهتز في مواضعها.', options: ['true', 'false'], correct_answer: 'true', feedback: 'الجسيمات متقاربة وتهتز حول مواضع ثابتة.', points: 2 },
-  { type: 'mcq', body: 'أي وصف يناسب جسيمات السائل؟', options: ['متقاربة وتتحرك بجوار بعضها', 'متباعدة جدا ولا تتحرك', 'ثابتة تماما'], correct_answer: 'متقاربة وتتحرك بجوار بعضها', feedback: 'جسيمات السائل متقاربة ويمكنها الانزلاق.', points: 2 },
-  { type: 'true_false', body: 'تتحرك جسيمات الغاز بحرية وتكون متباعدة.', options: ['true', 'false'], correct_answer: 'true', feedback: 'جسيمات الغاز متباعدة وتتحرك بحرية.', points: 2 },
-  { type: 'mcq', body: 'أي حالة من حالات المادة لها شكل ثابت؟', options: ['الصلبة', 'السائلة', 'الغازية'], correct_answer: 'الصلبة', feedback: 'تحتفظ المادة الصلبة بشكلها.', points: 2 },
-  { type: 'mcq', body: 'ماذا يحدث عادة لحركة الجسيمات عند تسخين المادة؟', options: ['تزداد سرعتها', 'تتوقف', 'تختفي'], correct_answer: 'تزداد سرعتها', feedback: 'تكتسب الجسيمات طاقة وتتحرك بسرعة أكبر.', points: 2 },
-] as const;
-
 export async function seedParticleQuestionsAction(input: unknown): Promise<ActionResult<{ count: number }>> {
   const parsed = z.object({ activityId: z.uuid() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: 'invalid_input' };
@@ -89,11 +82,11 @@ function fileSignatureMatches(type: string, bytes: Uint8Array) {
   return false;
 }
 
-export async function uploadActivityFileAction(input: unknown): Promise<ActionResult<{ id: string; signedUrl: string }>> {
-  if (!input || typeof input !== 'object' || !('file' in input) || !(input.file instanceof File)) return { ok: false, error: 'invalid_input' };
-  const parsed = activityFileSchema.safeParse(input);
+export async function uploadActivityFileAction(formData: FormData): Promise<ActionResult<{ id: string; signedUrl: string }>> {
+  const file = formData.get('file');
+  if (!(file instanceof File)) return { ok: false, error: 'invalid_input' };
+  const parsed = activityFileSchema.safeParse({ activityId: formData.get('activityId') });
   if (!parsed.success) return { ok: false, error: 'invalid_input' };
-  const file = input.file;
   if (file.size < 1 || file.size > 10 * 1024 * 1024 || !['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return { ok: false, error: 'file_not_allowed' };
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!fileSignatureMatches(file.type, bytes)) return { ok: false, error: 'file_not_allowed' };
@@ -140,7 +133,7 @@ export async function removeActivityFileAction(input: unknown): Promise<ActionRe
 export async function saveMovementParticipationAction(input: unknown): Promise<ActionResult> {
   const parsed = participationSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'invalid_input' };
-  const user = await requireRole('teacher', 'observer'); const supabase = await createClient();
+  await requireRole('teacher', 'observer'); const supabase = await createClient();
   const { error } = await callRpc(supabase, 'record_activity_participation', {
     p_activity_id: parsed.data.activityId, p_student_id: parsed.data.studentId,
     p_participated: parsed.data.participated, p_notes: parsed.data.notes,
@@ -157,8 +150,22 @@ export async function submitActivityAnswersAction(input: unknown): Promise<Actio
     p_activity_id: parsed.data.activityId, p_client_request_id: parsed.data.clientRequestId, p_answers: parsed.data.answers,
   });
   if (error || !data || typeof data !== 'object') return { ok: false, error: error?.code === '42501' ? 'not_available' : 'save_failed' };
-  const result = data as { submission_id: string; score: number | null; status: string; feedback: unknown };
-  return { ok: true, data: { submissionId: result.submission_id, score: result.score, status: result.status, feedback: result.feedback } };
+  const result = data as { submission_id: string; score: number | null; status?: string; feedback: unknown };
+  return { ok: true, data: { submissionId: result.submission_id, score: result.score, status: result.status ?? 'submitted', feedback: result.feedback } };
+}
+
+export async function recordKahootResultAction(input: unknown): Promise<ActionResult<{ submissionId: string }>> {
+  const parsed = kahootResultSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid_input' };
+  await requireRole('teacher'); const supabase = await createClient();
+  const { data, error } = await callRpc(supabase, 'record_kahoot_activity_result', {
+    p_activity_id: parsed.data.activityId, p_student_id: parsed.data.studentId,
+    p_client_request_id: parsed.data.clientRequestId, p_score: parsed.data.score,
+  });
+  if (error || !data || typeof data !== 'object') {
+    return { ok: false, error: error?.code === '42501' ? 'permission_denied' : error?.code === '23514' ? 'not_available' : 'save_failed' };
+  }
+  return { ok: true, data: { submissionId: String((data as { submission_id: string }).submission_id) } };
 }
 
 export async function gradeActivitySubmissionAction(input: unknown): Promise<ActionResult> {

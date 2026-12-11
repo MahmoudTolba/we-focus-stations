@@ -49,4 +49,8 @@ export const activityFileSchema = z.object({ activityId: z.uuid() });
 export const participationSchema = z.object({
   activityId: z.uuid(), studentId: z.uuid(), participated: z.boolean(), notes: z.string().max(2000),
 });
+export const kahootResultSchema = z.object({
+  activityId: z.uuid(), studentId: z.uuid(), clientRequestId: z.uuid(),
+  score: z.coerce.number().min(0).max(10),
+});
 export const activitySubmissionGradeSchema = z.object({ submissionId: z.uuid(), score: z.coerce.number().min(0).max(500) });

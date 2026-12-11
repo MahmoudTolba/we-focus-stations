@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { Badge, Button, Input, Select } from '@/components/ui';
 import { useToast } from '@/components/ui/toast';
-import { gradeActivitySubmissionAction, removeActivityFileAction, saveActivityAction, saveMovementParticipationAction, seedParticleQuestionsAction, uploadActivityFileAction } from '../actions';
+import { gradeActivitySubmissionAction, recordKahootResultAction, removeActivityFileAction, saveActivityAction, saveMovementParticipationAction, seedParticleQuestionsAction, uploadActivityFileAction } from '../actions';
 import { QuestionBuilder } from '@/features/assessments/components/question-builder';
 import type { ActivityAttempt, ActivityRecord, ParticipationRecord } from '../queries';
 
@@ -37,10 +37,10 @@ export function ActivityWorkspace({ sessionId, activities, attempts, participati
   async function uploadFile(event: FormEvent<HTMLFormElement>, activityId: string) {
     const form = event.currentTarget;
     event.preventDefault();
-    const file = new FormData(form).get('file');
-    if (!(file instanceof File)) return;
+    const data = new FormData(form);
+    data.set('activityId', activityId);
     setBusy(`file-${activityId}`);
-    const result = await uploadActivityFileAction({ activityId, file });
+    const result = await uploadActivityFileAction(data);
     setBusy(null);
     showToast(result.ok ? 'success' : 'error', t(result.ok ? 'fileUploaded' : `errors.${result.error}`));
     if (result.ok) { form.reset(); router.refresh(); }
@@ -77,7 +77,7 @@ export function ActivityWorkspace({ sessionId, activities, attempts, participati
         </form>
 
         {activity && <div className="space-y-4 border-t border-slate-200 pt-4">
-          {station !== 'movement' && <QuestionBuilder parentId={activity.id} parentType="activity" initialQuestions={activity.questions} />}
+          {station !== 'movement' && <QuestionBuilder key={`${activity.id}:${activity.questions.map((question) => question.id).join(',')}`} parentId={activity.id} parentType="activity" initialQuestions={activity.questions} />}
           {station === 'digital' && !locked && activity.questions.length === 0 && <Button variant="secondary" onClick={async () => {
             const result = await seedParticleQuestionsAction({ activityId: activity.id });
             showToast(result.ok ? 'success' : 'error', t(result.ok ? 'sampleQuestionsAdded' : `errors.${result.error}`));
@@ -91,9 +91,10 @@ export function ActivityWorkspace({ sessionId, activities, attempts, participati
             <MovementParticipationPanel activityId={activity.id} presentStudents={presentStudents} participation={participation.filter((row) => row.activity_id === activity.id)} disabled={resultsLocked} />
           </div>}
           {station === 'writing' && <p className="text-sm text-slate-600">{t('writingReviewNotice')}</p>}
-          {stationAttempts.length > 0 && <section className="space-y-2"><h4 className="font-semibold">{t('studentResponses')}</h4>{stationAttempts.map((attempt) => <article key={attempt.id} className="space-y-2 rounded-xl bg-slate-50 p-3"><p className="font-semibold">{attempt.student_code} · {attempt.display_name}</p>
+          {station === 'digital' && activity.kahoot_url && !resultsLocked && presentStudents.length > 0 && <section className="space-y-2"><h4 className="font-semibold">{t('kahootResults')}</h4>{presentStudents.map((student) => <KahootResultForm key={student.id} activityId={activity.id} student={student} initialScore={stationAttempts.find((attempt) => attempt.student_id === student.id && attempt.source === 'kahoot_manual')?.score ?? null} />)}</section>}
+          {stationAttempts.length > 0 && <section className="space-y-2"><h4 className="font-semibold">{t('studentResponses')}</h4>{stationAttempts.map((attempt) => <article key={attempt.id} className="space-y-2 rounded-xl bg-slate-50 p-3"><p className="font-semibold">{attempt.student_code} · {attempt.display_name}{attempt.source === 'kahoot_manual' ? ` · ${t('kahootManual')}` : ''}</p>
             {Object.entries(attempt.answers).map(([questionId, answer]) => <p key={questionId}>{activity.questions.find((question) => question.id === questionId)?.body}: {answer}</p>)}
-            {attempt.status === 'submitted' && !locked && <ActivityGradeForm submissionId={attempt.id} minimum={attempt.auto_score} />}
+            {attempt.status === 'submitted' && !resultsLocked && attempt.source !== 'kahoot_manual' && <ActivityGradeForm submissionId={attempt.id} minimum={attempt.auto_score} />}
             {attempt.score !== null && <Badge>{t('scoreLabel', { score: attempt.score })}</Badge>}
           </article>)}</section>}
         </div>}
@@ -122,6 +123,25 @@ function MovementParticipationForm({ activityId, student, initial, disabled }: {
     <label className="space-y-1"><span>{t('participation')}</span><Select name="participated" defaultValue={initial?.participated ? 'true' : 'false'} disabled={disabled}><option value="true">{t('participated')}</option><option value="false">{t('notParticipated')}</option></Select></label>
     <label className="space-y-1"><span>{t('notes')}</span><Input name="notes" defaultValue={initial?.notes ?? ''} maxLength={2000} disabled={disabled} /></label>
     {!disabled && <Button variant="secondary" disabled={busy}>{t('save')}</Button>}
+  </form>;
+}
+
+function KahootResultForm({ activityId, student, initialScore }: { activityId: string; student: Student; initialScore: number | null }) {
+  const t = useTranslations('learning'); const { showToast } = useToast(); const router = useRouter(); const [busy, setBusy] = useState(false); const requestId = useRef('');
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    const form = event.currentTarget;
+    event.preventDefault(); const score = new FormData(form).get('score');
+    if (!requestId.current) requestId.current = crypto.randomUUID();
+    setBusy(true);
+    const result = await recordKahootResultAction({ activityId, studentId: student.id, clientRequestId: requestId.current, score });
+    setBusy(false); showToast(result.ok ? 'success' : 'error', t(result.ok ? 'resultSaved' : `errors.${result.error}`));
+    if (result.ok) { requestId.current = ''; router.refresh(); }
+  }
+  return <form className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-4" onSubmit={submit}>
+    <span className="self-center font-semibold">{student.code} · {student.display_name}</span>
+    <label className="space-y-1"><span>{t('scoreOutOfTen')}</span><Input name="score" type="number" min="0" max="10" step="0.5" defaultValue={initialScore ?? ''} required /></label>
+    <span className="self-center text-sm text-slate-600">{t('kahootManual')}</span>
+    <Button variant="secondary" disabled={busy}>{t('saveResult')}</Button>
   </form>;
 }
 

@@ -17,9 +17,9 @@ type Student = { id: string; code: string; display_name: string };
 type Completion = { student_id: string; completed: boolean; on_time: boolean };
 type TaskPhase = Database['public']['Enums']['session_phase'] | null;
 
-export function AssessmentWorkspace({ sessionId, assessments, attempts, presentStudents, task, completions, locked, phase, activeAssessmentId }: {
+export function AssessmentWorkspace({ sessionId, assessments, attempts, presentStudents, task, completions, locked, resultsLocked = false, phase, activeAssessmentId }: {
   sessionId: string; assessments: AssessmentRecord[]; attempts: AssessmentAttempt[]; presentStudents: Student[];
-  task: IndividualTask; completions: Completion[]; locked: boolean; phase: TaskPhase; activeAssessmentId: string | null;
+  task: IndividualTask; completions: Completion[]; locked: boolean; resultsLocked?: boolean; phase: TaskPhase; activeAssessmentId: string | null;
 }) {
   const t = useTranslations('learning'); const { showToast } = useToast(); const router = useRouter(); const [busy, setBusy] = useState<string | null>(null);
   async function createTest(kind: 'pre' | 'post') {
@@ -33,16 +33,16 @@ export function AssessmentWorkspace({ sessionId, assessments, attempts, presentS
       const mayClose = phase === 'assessment' && activeAssessmentId === assessment.id && !assessment.is_closed;
       return <section key={assessment.id} className="space-y-4 rounded-2xl border border-slate-200 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-xl font-bold">{t(assessment.kind === 'pre' ? 'preTest' : 'postTest')} · {t('version', { version: assessment.version })}</h3><Badge>{assessment.is_closed ? t('closed') : t('openForAnswers')}</Badge></div>
-        {!locked && !assessment.is_closed && <QuestionBuilder parentId={assessment.id} parentType="assessment" initialQuestions={assessment.questions} />}
+        {!locked && !assessment.is_closed && <QuestionBuilder key={`${assessment.id}:${assessment.questions.map((question) => question.id).join(',')}`} parentId={assessment.id} parentType="assessment" initialQuestions={assessment.questions} />}
         {mayClose && <Button onClick={async () => {
           setBusy(assessment.id); const result = await closeAssessmentAction({ assessmentId: assessment.id }); setBusy(null);
           showToast(result.ok ? 'success' : 'error', t(result.ok ? 'testClosed' : `errors.${result.error}`)); if (result.ok) router.refresh();
         }} disabled={busy === assessment.id}>{t('closeAssessment')}</Button>}
-        {presentStudents.length > 0 && <section className="space-y-2 border-t border-slate-200 pt-4"><h4 className="font-semibold">{t('paperResults')}</h4>{presentStudents.map((student) => <ManualResultForm key={student.id} assessmentId={assessment.id} student={student} />)}</section>}
+        {!resultsLocked && presentStudents.length > 0 && <section className="space-y-2 border-t border-slate-200 pt-4"><h4 className="font-semibold">{t('paperResults')}</h4>{presentStudents.map((student) => <ManualResultForm key={student.id} assessmentId={assessment.id} student={student} />)}</section>}
         {testAttempts.length > 0 && <section className="space-y-2 border-t border-slate-200 pt-4"><h4 className="font-semibold">{t('submittedAttempts')}</h4>{testAttempts.map((attempt) => <article key={attempt.id} className="space-y-2 rounded-xl bg-slate-50 p-3"><p className="font-semibold">{attempt.student_code} · {attempt.display_name} · {t(`submissionStatus.${attempt.status}`)}</p>
           {assessment.questions.map((question) => question.type === 'open' && <p key={question.id}>{question.body}: {attempt.answers[question.id] ?? '—'}</p>)}
           {attempt.score !== null && <p>{t('scoreLabel', { score: attempt.score })}</p>}
-          {attempt.status === 'submitted' && assessment.questions.some((question) => question.type === 'open') && <OpenAnswerGradeForm submissionId={attempt.id} minimum={attempt.auto_score} />}
+          {attempt.status === 'submitted' && !resultsLocked && assessment.questions.some((question) => question.type === 'open') && <OpenAnswerGradeForm submissionId={attempt.id} minimum={attempt.auto_score} />}
         </article>)}</section>}
       </section>;
     })}
@@ -50,7 +50,7 @@ export function AssessmentWorkspace({ sessionId, assessments, attempts, presentS
     <section className="space-y-4 rounded-2xl border border-slate-200 p-4">
       <h3 className="text-xl font-bold">{t('individualTask')}</h3>
       <IndividualTaskForm sessionId={sessionId} task={task} locked={locked} />
-      <div className="space-y-2"><h4 className="font-semibold">{t('completionRecords')}</h4>{presentStudents.map((student) => <TaskCompletionForm key={student.id} sessionId={sessionId} student={student} initial={completions.find((row) => row.student_id === student.id)} locked={locked} />)}</div>
+      <div className="space-y-2"><h4 className="font-semibold">{t('completionRecords')}</h4>{presentStudents.map((student) => <TaskCompletionForm key={student.id} sessionId={sessionId} student={student} initial={completions.find((row) => row.student_id === student.id)} locked={resultsLocked} />)}</div>
     </section>
   </div>;
 }
@@ -66,7 +66,7 @@ function ManualResultForm({ assessmentId, student }: { assessmentId: string; stu
     setBusy(false); showToast(result.ok ? 'success' : 'error', t(result.ok ? 'resultSaved' : `errors.${result.error}`));
     if (result.ok) { requestId.current = ''; router.refresh(); }
   }
-  return <form className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-4" onSubmit={submit}>
+  return <form data-testid="manual-result-form" className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-4" onSubmit={submit}>
     <span className="self-center font-semibold">{student.code} · {student.display_name}</span>
     <label className="space-y-1"><span>{t('scoreOutOfTen')}</span><Input name="score" type="number" min="0" max="10" step="0.5" required /></label>
     <label className="space-y-1"><span>{t('resultSource')}</span><Select name="source"><option value="paper">{t('paper')}</option><option value="kahoot_manual">{t('kahootManual')}</option></Select></label>

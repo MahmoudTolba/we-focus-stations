@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findIdempotentAttempt, gradeAttempt, studentVisibleQuestion, type GradeQuestion } from './grading';
+import { findIdempotentAttempt, gradeAttempt, studentSafeQuestions, studentVisibleQuestion, type GradeQuestion, type StudentQuestionRow } from './grading';
 
 const questions: GradeQuestion[] = [
   { id: 'q-mcq', type: 'mcq', points: 4, correctAnswer: 'solid', feedback: 'Particles are close.' },
@@ -31,6 +31,20 @@ describe('assessment grading and attempt safety', () => {
   it('keeps keys and answer feedback hidden before assessment closure', () => {
     expect(studentVisibleQuestion(questions[0]!, false)).toEqual({ id: 'q-mcq', type: 'mcq', correctAnswer: null, feedback: null });
     expect(studentVisibleQuestion(questions[0]!, true).correctAnswer).toBe('solid');
+  });
+
+  it('strips answer keys and feedback from student question rows until the test closes', () => {
+    const rows: StudentQuestionRow[] = [
+      { question_id: 'q1', question_type: 'mcq', body: 'Pick one', options: ['a', 'b'], correct_answer: 'a', feedback: 'Because.', points: 4 },
+    ];
+    const hidden = studentSafeQuestions(rows, false);
+    expect(hidden[0]?.correct_answer).toBeNull();
+    expect(hidden[0]?.feedback).toBeNull();
+    expect(hidden[0]?.options).toEqual(['a', 'b']);
+    expect(rows[0]?.correct_answer).toBe('a');
+    const revealed = studentSafeQuestions(rows, true);
+    expect(revealed[0]?.correct_answer).toBe('a');
+    expect(revealed[0]?.feedback).toBe('Because.');
   });
 
   it('returns the original result for a duplicate request but rejects cross-student reuse', () => {

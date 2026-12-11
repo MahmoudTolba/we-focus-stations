@@ -44,7 +44,8 @@ export function StudentLiveSession({ sessionId, mode, groupId, initialState, ini
     {state?.phase === 'station' && rotation && !movementActivity && <div className="border-t border-slate-200 pt-4"><p className="font-semibold">{t('activity')}</p><p className="mt-1">{t('activityPlaceholder')}</p></div>}
     {!state && <Badge>{t('waitingForTeacher')}</Badge>}
   </Card>
-  {!movementActivity && <StudentLearningContent sessionId={sessionId} phaseKey={phaseKey} />}
+  {/* Movement shows a read-only prompt (steps/tools/safety); no input is taken. */}
+  <StudentLearningContent sessionId={sessionId} phaseKey={phaseKey} />
   {!movementActivity && <SwitchStudentForm sessionId={sessionId} />}
   </>;
 }

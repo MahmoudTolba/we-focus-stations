@@ -48,8 +48,11 @@ export type Database = {
           id: string
           instructions: string
           kahoot_url: string | null
+          materials: string
+          safety_rules: string
           session_id: string
           station: Database["public"]["Enums"]["station_code"]
+          steps: string
           title: string
           updated_at: string
         }
@@ -62,8 +65,11 @@ export type Database = {
           id?: string
           instructions: string
           kahoot_url?: string | null
+          materials?: string
+          safety_rules?: string
           session_id: string
           station: Database["public"]["Enums"]["station_code"]
+          steps?: string
           title: string
           updated_at?: string
         }
@@ -75,8 +81,11 @@ export type Database = {
           id?: string
           instructions?: string
           kahoot_url?: string | null
+          materials?: string
+          safety_rules?: string
           session_id?: string
           station?: Database["public"]["Enums"]["station_code"]
+          steps?: string
           title?: string
           updated_at?: string
         }
@@ -171,6 +180,126 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      activity_participation: {
+        Row: {
+          activity_id: string
+          created_at: string
+          id: string
+          notes: string
+          participated: boolean
+          recorded_by: string
+          session_id: string
+          student_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          created_at?: string
+          id?: string
+          notes?: string
+          participated: boolean
+          recorded_by: string
+          session_id: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          activity_id?: string
+          created_at?: string
+          id?: string
+          notes?: string
+          participated?: boolean
+          recorded_by?: string
+          session_id?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_participation_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_participation_session_id_activity_id_fkey"
+            columns: ["session_id", "activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["session_id", "id"]
+          },
+          {
+            foreignKeyName: "activity_participation_session_id_student_id_fkey"
+            columns: ["session_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "session_participants"
+            referencedColumns: ["session_id", "student_id"]
+          },
+        ]
+      }
+      activity_submissions: {
+        Row: {
+          activity_id: string
+          answers: NonNullable<Json>
+          auto_score: number
+          client_request_id: string
+          feedback: NonNullable<Json>
+          id: string
+          score: number | null
+          session_id: string
+          source: Database["public"]["Enums"]["submission_source"]
+          status: Database["public"]["Enums"]["submission_status"]
+          student_id: string
+          submitted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          answers: NonNullable<Json>
+          auto_score?: number
+          client_request_id: string
+          feedback?: NonNullable<Json>
+          id?: string
+          score?: number | null
+          session_id: string
+          source?: Database["public"]["Enums"]["submission_source"]
+          status?: Database["public"]["Enums"]["submission_status"]
+          student_id: string
+          submitted_at?: string
+        }
+        Update: {
+          activity_id?: string
+          answers?: NonNullable<Json>
+          auto_score?: number
+          client_request_id?: string
+          feedback?: NonNullable<Json>
+          id?: string
+          score?: number | null
+          session_id?: string
+          source?: Database["public"]["Enums"]["submission_source"]
+          status?: Database["public"]["Enums"]["submission_status"]
+          student_id?: string
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_submissions_session_id_activity_id_fkey"
+            columns: ["session_id", "activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["session_id", "id"]
+          },
+          {
+            foreignKeyName: "activity_submissions_session_id_student_id_fkey"
+            columns: ["session_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "session_participants"
+            referencedColumns: ["session_id", "student_id"]
           },
         ]
       }
@@ -747,6 +876,70 @@ export type Database = {
           },
         ]
       }
+      individual_tasks: {
+        Row: {
+          created_by: string
+          instructions: string
+          required_parts: string
+          session_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_by: string
+          instructions: string
+          required_parts?: string
+          session_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_by?: string
+          instructions?: string
+          required_parts?: string
+          session_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "individual_tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "individual_tasks_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "individual_tasks_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "v_kpi_completion"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "individual_tasks_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "v_kpi_on_task"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "individual_tasks_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "v_kpi_redirections"
+            referencedColumns: ["session_id"]
+          },
+        ]
+      }
       join_codes: {
         Row: {
           code: string
@@ -1258,7 +1451,7 @@ export type Database = {
         Row: {
           assessment_id: string
           created_at: string
-          graded_by: string
+          graded_by: string | null
           id: string
           score: number
           session_id: string
@@ -1270,7 +1463,7 @@ export type Database = {
         Insert: {
           assessment_id: string
           created_at?: string
-          graded_by: string
+          graded_by?: string | null
           id?: string
           score: number
           session_id: string
@@ -1281,7 +1474,7 @@ export type Database = {
         Update: {
           assessment_id?: string
           created_at?: string
-          graded_by?: string
+          graded_by?: string | null
           id?: string
           score?: number
           session_id?: string
@@ -1656,6 +1849,76 @@ export type Database = {
           },
         ]
       }
+      submission_grades: {
+        Row: {
+          assessment_id: string
+          auto_score: number
+          final_score: number | null
+          graded_by: string | null
+          session_id: string
+          student_id: string
+          submission_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          auto_score?: number
+          final_score?: number | null
+          graded_by?: string | null
+          session_id: string
+          student_id: string
+          submission_id: string
+          updated_at?: string
+        }
+        Update: {
+          assessment_id?: string
+          auto_score?: number
+          final_score?: number | null
+          graded_by?: string | null
+          session_id?: string
+          student_id?: string
+          submission_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_grades_graded_by_fkey"
+            columns: ["graded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_grades_session_id_assessment_id_fkey"
+            columns: ["session_id", "assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["session_id", "id"]
+          },
+          {
+            foreignKeyName: "submission_grades_session_id_assessment_id_fkey"
+            columns: ["session_id", "assessment_id"]
+            isOneToOne: false
+            referencedRelation: "v_kpi_test_average"
+            referencedColumns: ["session_id", "assessment_id"]
+          },
+          {
+            foreignKeyName: "submission_grades_session_id_student_id_fkey"
+            columns: ["session_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "session_participants"
+            referencedColumns: ["session_id", "student_id"]
+          },
+          {
+            foreignKeyName: "submission_grades_session_id_submission_id_fkey"
+            columns: ["session_id", "submission_id"]
+            isOneToOne: true
+            referencedRelation: "submissions"
+            referencedColumns: ["session_id", "id"]
+          },
+        ]
+      }
       submissions: {
         Row: {
           answers: NonNullable<Json>
@@ -1895,12 +2158,20 @@ export type Database = {
       }
     }
     Functions: {
+      close_session_assessment: {
+        Args: { p_assessment_id: string }
+        Returns: undefined
+      }
       consume_join_attempt: { Args: { p_ip_hash: string }; Returns: boolean }
       current_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
       }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_current_student_activity: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
       get_current_student_questions: {
         Args: { p_session_id: string }
         Returns: {
@@ -1912,6 +2183,34 @@ export type Database = {
           question_id: string
           question_type: Database["public"]["Enums"]["question_type"]
         }[]
+      }
+      get_student_individual_task: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
+      get_teacher_activity_attempts: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
+      get_teacher_activity_participation: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
+      get_teacher_assessment_attempts: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
+      get_teacher_individual_task: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
+      grade_activity_submission: {
+        Args: { p_score: number; p_submission_id: string }
+        Returns: string
+      }
+      grade_assessment_submission: {
+        Args: { p_score: number; p_submission_id: string }
+        Returns: undefined
       }
       is_assigned_to_class: { Args: { p_class_id: string }; Returns: boolean }
       is_assigned_to_session: {
@@ -1944,9 +2243,85 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      record_activity_participation: {
+        Args: {
+          p_activity_id: string
+          p_notes: string
+          p_participated: boolean
+          p_student_id: string
+        }
+        Returns: undefined
+      }
+      record_kahoot_activity_result: {
+        Args: {
+          p_activity_id: string
+          p_client_request_id: string
+          p_score: number
+          p_student_id: string
+        }
+        Returns: Json
+      }
+      record_paper_assessment_result: {
+        Args: {
+          p_assessment_id: string
+          p_client_request_id: string
+          p_score: number
+          p_source?: Database["public"]["Enums"]["submission_source"]
+          p_student_id: string
+        }
+        Returns: Json
+      }
+      replace_activity_questions: {
+        Args: { p_activity_id: string; p_questions: Json }
+        Returns: undefined
+      }
+      replace_assessment_questions: {
+        Args: { p_assessment_id: string; p_questions: Json }
+        Returns: undefined
+      }
+      save_activity_content: {
+        Args: {
+          p_duration_min: number
+          p_external_url: string
+          p_instructions: string
+          p_kahoot_url: string
+          p_materials: string
+          p_safety_rules: string
+          p_session_id: string
+          p_station: Database["public"]["Enums"]["station_code"]
+          p_steps: string
+          p_title: string
+        }
+        Returns: string
+      }
+      save_individual_task: {
+        Args: {
+          p_instructions: string
+          p_required_parts: string
+          p_session_id: string
+          p_title: string
+        }
+        Returns: undefined
+      }
       set_session_groups: {
         Args: { p_groups: Json; p_session_id: string }
         Returns: undefined
+      }
+      submit_activity_answers: {
+        Args: {
+          p_activity_id: string
+          p_answers: Json
+          p_client_request_id: string
+        }
+        Returns: Json
+      }
+      submit_assessment_attempt: {
+        Args: {
+          p_answers: Json
+          p_assessment_id: string
+          p_client_request_id: string
+        }
+        Returns: Json
       }
       switch_session_student: {
         Args: {

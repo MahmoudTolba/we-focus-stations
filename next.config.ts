@@ -5,6 +5,10 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 const nextConfig: NextConfig = {
   turbopack: { root: process.cwd() },
   allowedDevOrigins: ['127.0.0.1'],
+  experimental: {
+    // Activity file uploads (PDF/image, max 10 MB) go through Server Actions.
+    serverActions: { bodySizeLimit: '10mb' },
+  },
 };
 
 export default withNextIntl(nextConfig);
