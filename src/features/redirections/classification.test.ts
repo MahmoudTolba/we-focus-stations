@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { classifyAlert, isInAlertWindow, summarizeAlerts } from './classification';
 
 describe('alert window classification (FR-20)', () => {
-  it('counts individual alerts inside 12:40–13:00 only', () => {
-    expect(isInAlertWindow('12:39:59')).toBe(false);
-    expect(isInAlertWindow('12:40')).toBe(true);
-    expect(isInAlertWindow('12:40:00')).toBe(true);
-    expect(isInAlertWindow('12:59:59')).toBe(true);
-    expect(isInAlertWindow('13:00')).toBe(false);
-    expect(isInAlertWindow('13:00:01')).toBe(false);
+  it('counts individual alerts inside 12:42–13:02 only', () => {
+    expect(isInAlertWindow('12:41:59')).toBe(false);
+    expect(isInAlertWindow('12:42')).toBe(true);
+    expect(isInAlertWindow('12:42:00')).toBe(true);
+    expect(isInAlertWindow('13:01:59')).toBe(true);
+    expect(isInAlertWindow('13:02')).toBe(false);
+    expect(isInAlertWindow('13:02:01')).toBe(false);
     expect(classifyAlert({ at_time: '12:45:00', is_group: false, excluded_type: null })).toBe('counted');
     expect(classifyAlert({ at_time: '12:30:00', is_group: false, excluded_type: null })).toBe('outside');
   });
@@ -30,6 +30,6 @@ describe('alert window classification (FR-20)', () => {
       { at_time: '12:44:00', is_group: false, excluded_type: 'transition_signal' },
       { at_time: '13:05:00', is_group: false, excluded_type: null },
     ]);
-    expect(summary).toEqual({ counted: 2, group: 1, excluded: 1, outside: 1, total: 5 });
+    expect(summary).toEqual({ counted: 1, group: 1, excluded: 1, outside: 2, total: 5 });
   });
 });

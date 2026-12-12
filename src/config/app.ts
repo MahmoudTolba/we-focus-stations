@@ -2,8 +2,8 @@ import packageJson from '../../package.json';
 
 export const APP_NAME_AR = 'WE طور سيناء';
 export const APP_NAME_EN = 'WE Tur Sinai';
-export const APP_TAGLINE_AR = 'محطات تعلّم أذكى وتركيز أعلى';
-export const APP_TAGLINE_EN = 'Smarter learning stations, sharper focus';
+export const APP_TAGLINE_AR = 'إدارة محطات التعلم وقياس التركيز داخل الحصة';
+export const APP_TAGLINE_EN = 'Run learning stations and measure focus in the lesson';
 export const SCHOOL_AR = 'مدرسة WE للتكنولوجيا التطبيقية · طور سيناء';
 export const SCHOOL_EN = 'WE School of Applied Technology · Tur Sinai';
 export const APP_VERSION: string = packageJson.version;

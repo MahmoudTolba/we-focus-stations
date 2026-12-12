@@ -39,7 +39,7 @@ export function onTaskKpi(observations: readonly ObservationValue[]): KpiResult 
 }
 
 // Mirrors v_kpi_redirections numerator/denominator: counted alerts are
-// individual, inside 12:40 <= t < 13:00, and not excluded. The value is the
+// individual, inside 12:42 <= t < 13:02, and not excluded. The value is the
 // alert COUNT (alerts are reported as counts, not percentages).
 export function alertCountKpi(alerts: readonly ClassifiableAlert[], presentCount: number): KpiResult {
   const counted = alerts.filter((alert) => classifyAlert(alert) === 'counted').length;

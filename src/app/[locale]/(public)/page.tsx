@@ -9,15 +9,15 @@ import { Logo } from '@/components/brand/logo';
 // not a screenshot. No statistics or claims beyond the SRS.
 
 const STEPS = [
-  { key: 'stepSetup', time: '12:30–12:40', minutes: 10, kind: 'muted' },
-  { key: 'stepRound1', time: '12:40–12:47', minutes: 7, kind: 'round' },
-  { key: 'stepTransition', time: '12:47–12:48', minutes: 1, kind: 'muted' },
-  { key: 'stepRound2', time: '12:48–12:55', minutes: 7, kind: 'round' },
-  { key: 'stepTransition', time: '12:55–12:56', minutes: 1, kind: 'muted' },
-  { key: 'stepRound3', time: '12:56–13:03', minutes: 7, kind: 'round' },
-  { key: 'stepExit', time: '13:03–13:08', minutes: 5, kind: 'muted' },
-  { key: 'stepTest', time: '13:08–13:13', minutes: 5, kind: 'muted' },
-  { key: 'stepFeedback', time: '13:13–13:15', minutes: 2, kind: 'muted' },
+  { key: 'stepSetup', time: '12:30–12:42', minutes: 12, kind: 'muted' },
+  { key: 'stepRound1', time: '12:42–12:49', minutes: 7, kind: 'round' },
+  { key: 'stepTransition', time: '12:49–12:50', minutes: 1, kind: 'muted' },
+  { key: 'stepRound2', time: '12:50–12:57', minutes: 7, kind: 'round' },
+  { key: 'stepTransition', time: '12:57–12:58', minutes: 1, kind: 'muted' },
+  { key: 'stepRound3', time: '12:58–13:05', minutes: 7, kind: 'round' },
+  { key: 'stepExit', time: '13:05–13:11', minutes: 6, kind: 'muted' },
+  { key: 'stepTest', time: '13:11–13:17', minutes: 6, kind: 'muted' },
+  { key: 'stepFeedback', time: '13:17–13:20', minutes: 3, kind: 'muted' },
 ] as const;
 
 const PREVIEW_GROUPS = [
@@ -33,7 +33,6 @@ const ROTATION: { group: string; stations: ('digital' | 'stationMovement' | 'sta
 ];
 
 const KPIS = ['kpi1', 'kpi2', 'kpi3', 'kpi4'] as const;
-const TRUST_POINTS = ['trust1', 'trust2', 'trust3', 'trust4'] as const;
 
 function ShieldOutline({ className = '' }: { className?: string }) {
   return (
@@ -70,15 +69,6 @@ function WritingIcon() {
       <path d="M6 3h8l4 4v14H6z" />
       <path d="M14 3v4h4" />
       <path d="M9 13h6M9 17h4" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 text-brand-700 dark:text-brand-300" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="9" />
-      <path d="m8.5 12.5 2.5 2.5 4.5-5" />
     </svg>
   );
 }
@@ -278,8 +268,7 @@ export default function HomePage() {
                 </article>
               ))}
             </div>
-            <p className="mt-6 max-w-3xl font-semibold text-ink">{t('denominatorsNote')}</p>
-            <p className="mt-4 max-w-3xl rounded-xl bg-accent-50 p-4 font-semibold text-accent-700 dark:bg-white/10 dark:text-accent-400">{t('referenceNote')}</p>
+            <p className="mt-6 max-w-3xl rounded-xl bg-accent-50 p-4 font-semibold text-accent-700 dark:bg-white/10 dark:text-accent-400">{t('referenceNote')}</p>
           </div>
         </section>
 
@@ -303,15 +292,7 @@ export default function HomePage() {
               ))}
             </div>
 
-            <h3 className="mt-14 text-2xl font-extrabold text-ink">{t('trustTitle')}</h3>
-            <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-              {TRUST_POINTS.map((point) => (
-                <li key={point} className="flex items-start gap-3 rounded-xl border border-line bg-surface p-4">
-                  <CheckIcon />
-                  <span className="text-ink">{t(point)}</span>
-                </li>
-              ))}
-            </ul>
+            <p className="mt-10 max-w-3xl border-s-2 border-brand-700 ps-4 font-semibold text-ink dark:border-brand-300">{t('privacyLine')}</p>
           </div>
         </section>
 

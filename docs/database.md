@@ -19,7 +19,7 @@ Profile role changes are guarded separately from the `SECURITY DEFINER` executio
 
 ## KPI views
 
-`v_kpi_completion`, `v_kpi_test_average`, `v_kpi_on_task`, and `v_kpi_redirections` expose numerator, denominator, and value. The first three produce `NULL` for a zero denominator; unavailable observations and missing test attempts do not enter denominators. Completion uses present students; test average counts submitted scores; redirections count only individual, in-window, non-excluded alerts. KPI views use `security_invoker = true` so caller RLS remains in force. The redirection window is `[12:40, 13:00)`.
+`v_kpi_completion`, `v_kpi_test_average`, `v_kpi_on_task`, and `v_kpi_redirections` expose numerator, denominator, and value. The first three produce `NULL` for a zero denominator; unavailable observations and missing test attempts do not enter denominators. Completion uses present students; test average counts submitted scores; redirections count only individual, in-window, non-excluded alerts. KPI views use `security_invoker = true` so caller RLS remains in force. The redirection window is `112:40, 13:00)`.
 
 ## Local workflow
 

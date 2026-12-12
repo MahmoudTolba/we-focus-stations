@@ -228,7 +228,7 @@ test.describe.serial('Arabic journey', () => {
       });
       await joinStudent(page, code, state.joinCode);
     }
-    // The timer starts in the setup phase (600s by design); per-group station
+    // The timer starts in the setup phase (720s by design); per-group station
     // assertions happen in 4a once round 1 begins.
     for (const [code] of joins) {
       await expect(state.studentPages[code].getByTestId('student-current-station')).toHaveText(ar.student.waitingForTeacher);
@@ -267,10 +267,10 @@ test.describe.serial('Arabic journey', () => {
 
   test('4a. Timer starts; display and students sync; pause/resume; reload restores time', async ({ browser }) => {
     skip();
-    // The timer was started from the detail page in 2b (setup phase, 600s by
+    // The timer was started from the detail page in 2b (setup phase, 720s by
     // design). This test shortens stations to the 5-minute minimum, then
     // waits for the setup phase to expire into round 1.
-    test.setTimeout(900_000);
+    test.setTimeout(1_200_000);
     const teacher = await newPage(browser);
     await login(teacher, 'ar', requiredEnv('E2E_TEACHER_EMAIL'), requiredEnv('E2E_TEACHER_PASSWORD'), /\/ar\/teacher(?:\/|$)/);
     await teacher.goto(`/ar/teacher/sessions/${state.sessionId}/run`);
@@ -379,7 +379,7 @@ test.describe.serial('Arabic journey', () => {
     const teacher = await newPage(browser);
     await login(teacher, 'ar', requiredEnv('E2E_TEACHER_EMAIL'), requiredEnv('E2E_TEACHER_PASSWORD'), /\/ar\/teacher(?:\/|$)/);
     await teacher.goto(`/ar/teacher/sessions/${state.sessionId}/run`);
-    await expect.poll(async () => (await teacher.getByText(ar.timer.phase.assessment).first().textContent()) ?? '', { timeout: 360_000 }).toContain(ar.timer.phase.assessment);
+    await expect.poll(async () => (await teacher.getByText(ar.timer.phase.assessment).first().textContent()) ?? '', { timeout: 420_000 }).toContain(ar.timer.phase.assessment);
 
     const student = state.studentPages.ST01;
     await expect(student.getByText('E2E CAPITAL OF FRANCE?')).toBeVisible({ timeout: 30_000 });
@@ -414,10 +414,10 @@ test.describe.serial('Arabic journey', () => {
       await observer.getByRole('group', { name: `${code} ${slot}` }).getByRole('button', { name: label, exact: true }).click();
       await expect(observer.getByText(ar.observations.syncSaved)).toBeVisible({ timeout: 15_000 });
     };
-    await tap('12:44', 'ST01', ar.observations.onTask);
-    await tap('12:44', 'ST04', ar.observations.offTask);
-    await tap('12:44', 'ST05', ar.observations.unavailable);
-    await tap('12:49', 'ST01', ar.observations.unavailable);
+    await tap('12:46', 'ST01', ar.observations.onTask);
+    await tap('12:46', 'ST04', ar.observations.offTask);
+    await tap('12:46', 'ST05', ar.observations.unavailable);
+    await tap('12:51', 'ST01', ar.observations.unavailable);
 
     const alertForm = observer.locator('form').filter({ has: observer.getByLabel(ar.redirections.atTime) });
     await alertForm.getByLabel(ar.redirections.atTime).fill('12:45');

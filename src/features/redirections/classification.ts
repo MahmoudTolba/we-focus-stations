@@ -9,11 +9,11 @@ export type ClassifiableAlert = {
   excluded_type: ExcludedType;
 };
 
-// Fixed observation window (FR-20 / KPI 4): at_time >= 12:40 and < 13:00,
+// Fixed observation window (FR-20 / KPI 4): at_time >= 12:42 and < 13:02,
 // matching the generated in_window column. Accepts "HH:MM" or "HH:MM:SS".
 export function isInAlertWindow(atTime: string): boolean {
   const normalized = atTime.length === 5 ? `${atTime}:00` : atTime;
-  return normalized >= '12:40:00' && normalized < '13:00:00';
+  return normalized >= '12:42:00' && normalized < '13:02:00';
 }
 
 // Priority: excluded types are always shown separately (never counted),

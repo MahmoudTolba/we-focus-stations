@@ -45,7 +45,7 @@ KPI RULES (exact):
 - KPI1 completion = completed among present / present x 100
 - KPI2 test average = sum of scores / number who took the test (out of 10)
 - KPI3 on-task = on-task observations / valid observations x 100
-- KPI4 redirections = individual alerts inside fixed window 12:40-13:00; group alerts shown separately; content explanation and general transition signals excluded
+- KPI4 redirections = individual alerts inside fixed window 12:42-13:02; group alerts shown separately; content explanation and general transition signals excluded
 - Reduction = (pre - post) / pre x 100 only if pre > 0
 - Absence, not taking a test, and "unavailable" observations are never zero; zero denominator shows "Not available"; always show the denominator next to each KPI.
 
@@ -99,7 +99,7 @@ Write SQL migrations in supabase/migrations/ for:
 - scores (session_id, assessment_id, student_id, score numeric CHECK 0..10, source, graded_by)
 - individual_task_completion (session_id, student_id, completed bool, on_time bool)
 - observation_slots (session_id, slot_time default 12:44,12:49,12:54,12:59); observations (slot_id, student_id, value on_task|off_task|unavailable, observer_id)
-- redirections (session_id, at_time, student_id nullable, is_group bool, station, reason, observer_id, in_window generated from at_time between 12:40 and 13:00, excluded_type null|content_explanation|transition_signal)
+- redirections (session_id, at_time, student_id nullable, is_group bool, station, reason, observer_id, in_window generated from at_time between 12:42 and 13:02, excluded_type null|content_explanation|transition_signal)
 - qualitative_notes (session_id, student_id, axis focus|participation|transition|completion, station, observed text, interpretation, author_id)
 - evidence (session_id, student_id, file path, kind, no_improvement bool, suggested_changes, author_id)
 - targets (kpi, value, is_reference bool, approved_by); approvals; audit_log (table_name, row_id, old jsonb, new jsonb, reason, actor, created_at; append-only)
@@ -143,7 +143,7 @@ Stop.
 Task 4: Implement FR-01..FR-05.
 
 - FR-01 classes and students CRUD, unique codes (ST01...), CSV import with preview and validation errors per row, manual entry.
-- FR-02 session form: lesson title, date, class, teacher, measurement type (pre/during/post), mode (stations/traditional), start/end time (default 12:30-13:15).
+- FR-02 session form: lesson title, date, class, teacher, measurement type (pre/during/post), mode (stations/traditional), start/end time (default 12:30-13:20).
 - FR-03 groups: manual drag/select or automatic balanced split (20 -> 7/7/6); editable until the session starts; generate Latin-square rotation automatically; actual attendance recorded later.
 - FR-04 templates: save session as template, save drafts, copy activities to a new session WITHOUT any student results.
 - FR-05 status flow draft -> ready -> running -> finished with clear badges; block unauthorized edits after approval.
@@ -200,7 +200,7 @@ Stop.
 Task 7: Implement FR-18, FR-19, FR-20, FR-24, FR-25.
 
 - FR-18 quick entry grid per session: attendance, completion, scores; validation blocks score outside 0-10 and completion for absent students; clear save state per row.
-- FR-19 observer card: fixed window 12:40-13:00, default slots 12:44/12:49/12:54/12:59, one-tap per student: on-task (1), off-task (0), unavailable; optional fixed observation sample. Works well on a phone/tablet (Zustand buffer for quick taps, saved via Server Action, retry on failure).
+- FR-19 observer card: fixed window 12:42-13:02, default slots 12:46/12:51/12:56/13:01, one-tap per student: on-task (1), off-task (0), unavailable; optional fixed observation sample. Works well on a phone/tablet (Zustand buffer for quick taps, saved via Server Action, retry on failure).
 - FR-20 alert log: time, student or group alert, station/activity, reason, observer; mark excluded types; individual alerts counted only inside the window, group alerts shown separately.
 - FR-24 qualitative notes under 4 axes with date, student code, station, observed quote/behaviour, interpretation.
 - FR-25 attach evidence (student work, exit ticket, observation record), owner, no-improvement cases and suggested changes for next cycle.

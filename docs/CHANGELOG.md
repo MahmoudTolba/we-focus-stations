@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Lesson length 45 → 50 minutes everywhere: default phase durations (setup 12m, exit 6m, assessment 6m, feedback 3m; stations stay 5–7m), session form end default 13:20, SRS §6 timeline, landing timeline, and the fixed observation/alert window shifted to 12:42–13:02 (default slots 12:46/12:51/12:56/13:01). Requires migration `20261211280000_lesson_50_minutes.sql`.
+- Landing copy rewrite (Task J3): plain, factual Arabic/English copy from the SRS (lesson timing, groups, stations, KPIs), new tagline and meta descriptions, trust list merged into Roles as one privacy line. Before/after inventory in `docs/landing-copy.md`.
 - Staff sidebar refinement (Task I2): 32px logo mark in the shell header, prominent user card under the header (full name wraps to two lines, menu with profile/password/logout), equal 40px footer toolbar buttons, and reduced-motion-safe collapse transitions.
 - Landing page redesign (Task J2): editorial Arabic-first page with a live-style classroom display sample, join-code strip, 45-minute lesson timeline with the Latin-square rotation grid, stations/measurement/roles sections and privacy notes — all from SRS facts, no invented claims.
 - Brand identity (Task J1): app re-themed from teal to the school shield purple (`#6E2380`/`#4E3380`) with a warm amber accent for running/timer states; logo component in headers, footers, displays and print headers; favicons, web manifest, theme-color and OG/Twitter metadata. Verified token contrast pairs are documented in `docs/design-tokens.md`.

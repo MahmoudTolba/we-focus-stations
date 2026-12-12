@@ -1,4 +1,4 @@
-﻿# WE Focus Stations — Permanent Project Rules
+# WE Focus Stations — Permanent Project Rules
 
 These rules apply to every task in this repository. `docs/SRS.md` (Arabic, version 1.0) is the product source of truth. Read the relevant SRS sections before implementation; when behavior is unclear, preserve the SRS and ask rather than inventing or changing educational behavior. This project is for WE Applied Technology School, South Sinai, HP IDEA Phase 2.
 
@@ -52,7 +52,7 @@ Use exactly the SRS roles: `admin`, `teacher`, `observer`, `supervisor`, and `st
 - KPI 1, completion: completed among present ÷ present × 100.
 - KPI 2, test average: sum of scores ÷ number who took the test, reported out of 10.
 - KPI 3, on-task: on-task observations ÷ valid observations × 100.
-- KPI 4, redirections: count individual alerts inside the fixed 12:40–13:00 window. Show group alerts separately. Exclude content explanations and general transition signals.
+- KPI 4, redirections: count individual alerts inside the fixed 12:42–13:02 window. Show group alerts separately. Exclude content explanations and general transition signals.
 - Redirection reduction: `(pre - post) / pre × 100`, only when `pre > 0`.
 - Absence, not taking a test, and “unavailable” observations are never zero. A zero denominator displays “Not available”. Always show the denominator alongside each KPI. Exclude invalid/unavailable observations and absences from the appropriate denominators. Shared pre/post comparisons include only students who completed both measurements.
 - Report percentage differences in percentage points, test scores out of 10, and alerts as counts. Do not conflate percentage-point differences with percent reduction.

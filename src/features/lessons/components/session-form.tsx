@@ -16,7 +16,7 @@ export function SessionForm({ classes, teachers, teacherId, canChooseTeacher = f
   const t = useTranslations('planning'); const router = useRouter(); const { showToast } = useToast();
   const [pending, setPending] = useState(false);
   const { register, handleSubmit, formState: { errors } } = useForm<SessionFormValues>({
-    resolver: zodResolver(sessionSchema), defaultValues: initial ? { ...initial } : { lessonTitle: '', sessionDate: new Date().toISOString().slice(0, 10), classId: '', teacherId, measurementType: 'during', mode: 'stations', startTime: '12:30', endTime: '13:15' },
+    resolver: zodResolver(sessionSchema), defaultValues: initial ? { ...initial } : { lessonTitle: '', sessionDate: new Date().toISOString().slice(0, 10), classId: '', teacherId, measurementType: 'during', mode: 'stations', startTime: '12:30', endTime: '13:20' },
   });
   const submit = handleSubmit(async (values) => {
     setPending(true);
