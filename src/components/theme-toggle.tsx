@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { nextThemeMode, parseThemeCookie, resolveTheme, THEME_COOKIE_NAME, themeCookieValue, type ThemeMode } from '@/lib/theme';
 
@@ -19,13 +19,20 @@ function readCookieMode(): ThemeMode {
   return parseThemeCookie(match ? decodeURIComponent(match[1]) : null);
 }
 
+const subscribeNoop = () => () => {};
+const getServerMode = (): ThemeMode => 'system';
+
 export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const t = useTranslations('common');
-  const [mode, setMode] = useState<ThemeMode>(() => (typeof document === 'undefined' ? 'system' : readCookieMode()));
+  // Hydration-safe cookie read: server snapshot is always 'system', the
+  // client snapshot reads the persisted cookie after hydration.
+  const cookieMode = useSyncExternalStore(subscribeNoop, readCookieMode, getServerMode);
+  const [override, setOverride] = useState<ThemeMode | null>(null);
+  const mode = override ?? cookieMode;
 
   function cycle() {
     const next = nextThemeMode(mode);
-    setMode(next);
+    setOverride(next);
     document.cookie = themeCookieValue(next);
     const resolved = resolveTheme(next, window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.classList.toggle('dark', resolved === 'dark');

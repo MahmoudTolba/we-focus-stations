@@ -96,7 +96,7 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-2 sm:px-8">
           <Link href="/" className="flex min-h-11 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-brand-700">
             <Logo locale={locale} size={42} variant="mark" priority decorative />
-            <span className="font-bold text-ink">{t('title')}</span>
+            <span className="whitespace-nowrap font-bold text-ink">{t('title')}</span>
           </Link>
           <nav aria-label={t('navHow')} className="hidden items-center gap-1 md:flex">
             <a className={navLink} href="#how">{t('navHow')}</a>
@@ -195,15 +195,18 @@ export default function HomePage() {
             <h2 id="how-title" className="text-[clamp(1.6rem,3.4vw,2.4rem)] font-extrabold leading-[1.3] text-ink">{t('howTitle')}</h2>
             <p className="mt-3 max-w-2xl text-lg text-muted">{t('howBody')}</p>
 
-            <ol className="mt-10 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 lg:overflow-visible">
+            <ol className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {STEPS.map((step, index) => (
                 <li
                   key={`${step.key}-${index}`}
-                  className={`min-w-40 flex-1 snap-start rounded-2xl border p-4 ${step.kind === 'round'
+                  className={`rounded-2xl border p-4 ${step.kind === 'round'
                     ? 'border-brand-700 bg-brand-50 dark:border-brand-300 dark:bg-white/5'
                     : 'border-line bg-surface'}`}
                 >
-                  <p className="text-sm font-semibold text-muted" dir="ltr">{step.time}</p>
+                  <p className="flex items-center justify-between text-sm font-semibold text-muted">
+                    <span dir="ltr">{step.time}</span>
+                    <span aria-hidden="true" className="font-mono text-xs text-brand-700 dark:text-brand-300" dir="ltr">{String(index + 1).padStart(2, '0')}</span>
+                  </p>
                   <p className="mt-2 font-bold text-ink">{t(step.key)}</p>
                   <p className="mt-1 text-sm font-semibold text-brand-800 dark:text-brand-300">{t('minutesLabel', { count: step.minutes })}</p>
                 </li>
