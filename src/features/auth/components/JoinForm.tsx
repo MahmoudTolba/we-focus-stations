@@ -33,11 +33,16 @@ export function JoinForm() {
         }
       }
       if (result.error.code !== 'invalid_input') {
-        const key = result.error.code === 'rate_limited' ? 'rateLimited'
-          : result.error.code === 'invalid_join' ? 'invalid'
-          : result.error.code === 'requires_logout' ? 'requiresLogout'
-          : result.error.code === 'already_joined' ? 'alreadyJoined' : 'unexpected';
-        setServerError(t(key));
+        if (result.error.code === 'rate_limited') {
+          const minutes = Math.max(1, Math.ceil((result.error.retryAfterSeconds ?? 900) / 60));
+          setServerError(t('rateLimitedRetry', { minutes }));
+        } else {
+          const key = result.error.code === 'invalid_join' ? 'invalid'
+            : result.error.code === 'session_not_running' ? 'sessionNotRunning'
+            : result.error.code === 'requires_logout' ? 'requiresLogout'
+            : result.error.code === 'already_joined' ? 'alreadyJoined' : 'unexpected';
+          setServerError(t(key));
+        }
       }
       return;
     }

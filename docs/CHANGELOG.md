@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Student rejoin and join throttling (Task K): a student can rejoin from a new browser/device with the same codes (newest connection wins, superseded device gets a calm message), failed attempts only are throttled per IP / student code / join code with retry-after guidance, and teachers get a Student connections panel (last join, rejoins, reset connection, clear lock) on the session page.
 - Sidebar redesign: prominent user card with greeting, initials avatar and dropdown menu (profile / password / logout), icon navigation grouped by section, compact footer toolbar with version, and a 72px collapsed rail.
 - Profile display names now come from the user's own account (trimmed name → email local part → “User”), never a role word; profile triggers no longer default to “Student”, and every user can edit their own display name at **My profile**.
 - Light / dark / system theme with a cookie-persisted toggle in every header; semantic design tokens for both themes and forced-light printing.

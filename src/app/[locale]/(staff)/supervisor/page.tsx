@@ -129,7 +129,7 @@ export default async function SupervisorPage({ searchParams }: { searchParams: P
     <Card className="space-y-3">
       <h2 className="text-xl font-bold">{rep('dashboardTitle')}</h2>
       {!classes?.length ? <p>{kt('noAssignedClasses')}</p> : <>
-        <details className="filter-drawer lg:open">
+        <details open className="filter-drawer">
         <summary className="flex min-h-12 cursor-pointer items-center rounded-xl border border-line bg-surface px-4 font-semibold lg:hidden">{rep('applyFilters')}</summary>
         <div>
         <form method="get" className="flex flex-wrap items-end gap-2 pt-3 lg:pt-0">

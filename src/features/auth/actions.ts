@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -12,12 +13,26 @@ import {
   createStaffSchema,
   joinCodeSchema,
   profileNameSchema,
+  resetConnectionSchema,
   switchStudentSchema,
   joinSchema,
   loginSchema,
   updateStaffSchema,
 } from './schemas';
-import { consumeJoinAttempt } from './rate-limit';
+import { headers } from 'next/headers';
+import {
+  checkJoinThrottle,
+  clearStudentJoinFailures,
+  hashRequestIp,
+  joinCodeBucketHash,
+  recordJoinFailure,
+  studentBucketHash,
+} from './rate-limit';
+import {
+  JOIN_THROTTLE_LIMITS,
+  planProfileLink,
+  summarizeUserAgent,
+} from './join-policy';
 import { logStaffCreateSupabaseError, mapStaffCreateError } from './error-mapping';
 
 function validationFailure(error: z.ZodError): ActionResult<never> {
@@ -72,67 +87,105 @@ export async function joinSessionAction(input: unknown): Promise<ActionResult<{ 
   const locale = localeFor(input);
   const parsed = joinSchema(locale).safeParse(input);
   if (!parsed.success) return validationFailure(parsed.error);
+  const { joinCode, studentCode } = parsed.data;
 
-  let allowed: boolean;
+  let ipHash: string;
   try {
-    allowed = await consumeJoinAttempt();
+    ipHash = await hashRequestIp();
   } catch {
     return { ok: false, error: { code: 'unexpected' } };
   }
-  if (!allowed) return { ok: false, error: { code: 'rate_limited' } };
+  const joinCodeHash = joinCodeBucketHash(joinCode);
 
-  // Check the supplied pair before creating an Auth identity. The database RPC rechecks it
-  // atomically and is the only path that inserts a student participant under existing RLS.
+  // Resolve the session first so throttle buckets can be session-scoped. The
+  // database RPC rechecks the pair atomically and re-links a returning
+  // student (new browser/device) in the same transaction.
   const admin = createAdminClient();
-  const { data: joinCode, error: joinCodeError } = await admin
+  const { data: joinCodeRow } = await admin
     .from('join_codes')
     .select('session_id, expires_at')
-    .eq('code', parsed.data.joinCode)
+    .eq('code', joinCode)
     .gt('expires_at', new Date().toISOString())
     .maybeSingle();
-  if (joinCodeError || !joinCode) return { ok: false, error: { code: 'invalid_join' } };
+  const sessionId: string | null = joinCodeRow?.session_id ?? null;
+  const { data: session } = sessionId
+    ? await admin.from('sessions').select('class_id, status').eq('id', sessionId).maybeSingle()
+    : { data: null };
+  const studentHash = studentBucketHash(sessionId ?? 'unknown', studentCode);
+  const recordFailure = () =>
+    recordJoinFailure({ ipHash, joinCodeHash, studentHash, studentCode, sessionId }).catch(() => undefined);
 
-  const { data: session, error: sessionError } = await admin
-    .from('sessions')
-    .select('class_id, status')
-    .eq('id', joinCode.session_id)
-    .maybeSingle();
-  if (sessionError || !session || !['ready', 'running'].includes(session.status)) {
+  try {
+    const decision = await checkJoinThrottle({ ipHash, joinCodeHash, studentHash });
+    if (!decision.allowed) {
+      return { ok: false, error: { code: 'rate_limited', retryAfterSeconds: decision.retryAfterSeconds } };
+    }
+  } catch {
+    return { ok: false, error: { code: 'unexpected' } };
+  }
+
+  if (!sessionId) {
+    await recordFailure();
     return { ok: false, error: { code: 'invalid_join' } };
+  }
+  if (!session || !['ready', 'running'].includes(session.status)) {
+    return { ok: false, error: { code: 'session_not_running' } };
   }
   const { data: student, error: studentError } = await admin
     .from('students')
     .select('id')
     .eq('class_id', session.class_id)
-    .eq('code', parsed.data.studentCode)
+    .eq('code', studentCode)
     .maybeSingle();
-  if (studentError || !student) return { ok: false, error: { code: 'invalid_join' } };
+  if (studentError || !student) {
+    await recordFailure();
+    return { ok: false, error: { code: 'invalid_join' } };
+  }
 
   const supabase = await createClient();
   const { data: currentAuth } = await supabase.auth.getUser();
+  let createdIdentity = false;
   if (currentAuth.user) {
     const { data: profile, error: profileError } = await supabase.from('profiles').select('role,student_id')
       .eq('id', currentAuth.user.id).maybeSingle();
     if (profileError || !profile) return { ok: false, error: { code: 'unexpected' } };
     if (profile.role !== 'student') return { ok: false, error: { code: 'requires_logout' } };
-    if (profile.student_id && profile.student_id !== student.id) return { ok: false, error: { code: 'already_joined' } };
+    const plan = planProfileLink({
+      currentUserId: currentAuth.user.id,
+      currentLinkedStudentId: profile.student_id,
+      targetStudentId: student.id,
+      existingProfileIdForTarget: null,
+    });
+    if (plan === 'conflict') return { ok: false, error: { code: 'already_joined' } };
   } else {
     const { data: authData, error: authError } = await supabase.auth.signInAnonymously();
     if (authError || !authData.user) return { ok: false, error: { code: 'unexpected' } };
+    createdIdentity = true;
   }
 
-  const { error: participantError } = await supabase.rpc('join_session', {
-    p_join_code: parsed.data.joinCode,
-    p_student_code: parsed.data.studentCode,
+  const userAgent = (await headers()).get('user-agent');
+  const joinRpc = supabase.rpc.bind(supabase) as unknown as (
+    name: string,
+    args: Record<string, unknown>,
+  ) => Promise<{ error: { code?: string } | null }>;
+  const { error: participantError } = await joinRpc('join_session', {
+    p_join_code: joinCode,
+    p_student_code: studentCode,
+    p_user_agent_summary: summarizeUserAgent(userAgent),
   });
   if (participantError) {
-    if (!currentAuth.user) await supabase.auth.signOut();
-    return {
-      ok: false,
-      error: { code: participantError.code === 'P0001' ? 'rate_limited' : 'invalid_join' },
-    };
+    if (createdIdentity) await supabase.auth.signOut();
+    if (participantError.code === 'P0001') {
+      return {
+        ok: false,
+        error: { code: 'rate_limited', retryAfterSeconds: JOIN_THROTTLE_LIMITS.windowMinutes * 60 },
+      };
+    }
+    await recordFailure();
+    return { ok: false, error: { code: 'invalid_join' } };
   }
-  return { ok: true, data: { sessionId: joinCode.session_id } };
+  await clearStudentJoinFailures(studentHash).catch(() => undefined);
+  return { ok: true, data: { sessionId } };
 }
 
 export async function switchStudentAction(input: unknown): Promise<ActionResult<{ sessionId: string }>> {
@@ -141,13 +194,22 @@ export async function switchStudentAction(input: unknown): Promise<ActionResult<
   if (!parsed.success) return validationFailure(parsed.error);
   const user = await requireRole('student');
 
-  let allowed: boolean;
+  let ipHash: string;
   try {
-    allowed = await consumeJoinAttempt();
+    ipHash = await hashRequestIp();
   } catch {
     return { ok: false, error: { code: 'unexpected' } };
   }
-  if (!allowed) return { ok: false, error: { code: 'rate_limited' } };
+  const joinCodeHash = joinCodeBucketHash(`switch:${parsed.data.sessionId}`);
+  const studentHash = studentBucketHash(parsed.data.sessionId, parsed.data.studentCode);
+  try {
+    const decision = await checkJoinThrottle({ ipHash, joinCodeHash, studentHash });
+    if (!decision.allowed) {
+      return { ok: false, error: { code: 'rate_limited', retryAfterSeconds: decision.retryAfterSeconds } };
+    }
+  } catch {
+    return { ok: false, error: { code: 'unexpected' } };
+  }
 
   type SwitchRpc = {
     rpc(name: 'switch_session_student', args: { p_auth_user_id: string; p_session_id: string; p_student_code: string }): Promise<{ error: { code?: string } | null }>;
@@ -159,8 +221,73 @@ export async function switchStudentAction(input: unknown): Promise<ActionResult<
     p_session_id: parsed.data.sessionId,
     p_student_code: parsed.data.studentCode,
   });
-  if (error) return { ok: false, error: { code: 'switch_failed' } };
+  if (error) {
+    await recordJoinFailure({
+      ipHash,
+      joinCodeHash,
+      studentHash,
+      studentCode: parsed.data.studentCode,
+      sessionId: parsed.data.sessionId,
+    }).catch(() => undefined);
+    return { ok: false, error: { code: 'switch_failed' } };
+  }
+  await clearStudentJoinFailures(studentHash).catch(() => undefined);
   return { ok: true, data: { sessionId: parsed.data.sessionId } };
+}
+
+async function requireSessionTeacher(sessionId: string, userId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase.from('sessions')
+    .select('id').eq('id', sessionId).eq('teacher_id', userId).maybeSingle();
+  return Boolean(data);
+}
+
+/** Teacher: unlink a student's current connection so the next join starts clean. */
+export async function resetStudentConnectionAction(input: unknown): Promise<ActionResult<null>> {
+  const locale = localeFor(input);
+  const parsed = resetConnectionSchema(locale).safeParse(input);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const user = await requireRole('teacher');
+  if (!(await requireSessionTeacher(parsed.data.sessionId, user.id))) {
+    return { ok: false, error: { code: 'permission_denied' } };
+  }
+  const supabase = await createClient();
+  const rpc = supabase.rpc.bind(supabase) as unknown as (
+    name: string,
+    args: Record<string, unknown>,
+  ) => Promise<{ error: { code?: string } | null }>;
+  const { error } = await rpc('reset_student_connection', {
+    p_session_id: parsed.data.sessionId,
+    p_student_code: parsed.data.studentCode,
+  });
+  if (error) {
+    return { ok: false, error: { code: error.code === '22023' ? 'invalid_student' : 'unexpected' } };
+  }
+  revalidatePath(`/teacher/sessions/${parsed.data.sessionId}`);
+  return { ok: true, data: null };
+}
+
+/** Teacher: clear one student's failed-attempt lock for a session. */
+export async function clearJoinLockAction(input: unknown): Promise<ActionResult<null>> {
+  const locale = localeFor(input);
+  const parsed = resetConnectionSchema(locale).safeParse(input);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const user = await requireRole('teacher');
+  if (!(await requireSessionTeacher(parsed.data.sessionId, user.id))) {
+    return { ok: false, error: { code: 'permission_denied' } };
+  }
+  const supabase = await createClient();
+  const rpc = supabase.rpc.bind(supabase) as unknown as (
+    name: string,
+    args: Record<string, unknown>,
+  ) => Promise<{ error: { code?: string } | null }>;
+  const { error } = await rpc('clear_join_lock', {
+    p_session_id: parsed.data.sessionId,
+    p_student_hash: studentBucketHash(parsed.data.sessionId, parsed.data.studentCode),
+  });
+  if (error) return { ok: false, error: { code: 'unexpected' } };
+  revalidatePath(`/teacher/sessions/${parsed.data.sessionId}`);
+  return { ok: true, data: null };
 }
 
 export async function changePasswordAction(input: unknown): Promise<ActionResult<null>> {

@@ -24,6 +24,8 @@ const AssessmentWorkspace = dynamic(
   { loading: () => <PageSkeleton /> },
 );
 import { getSessionRedirections } from '@/features/redirections/queries';
+import { getStudentConnections } from '@/features/auth/queries';
+import { StudentConnectionsPanel } from '@/features/auth/components/StudentConnectionsPanel';
 import { AlertLog } from '@/features/redirections/components/alert-log';
 import { getSessionQualitativeNotes } from '@/features/notes/queries';
 import { QualitativeNotes } from '@/features/notes/components/qualitative-notes';
@@ -55,6 +57,7 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
   const locked = data.session.status === 'running' || data.session.status === 'finished' || data.session.approved_at !== null;
   const resultsLocked = data.session.status === 'finished' || data.session.approved_at !== null;
   const presentStudents = data.roster.filter((student) => data.attendance.some((record) => record.student_id === student.id && record.status === 'present'));
+  const connectionRows = user.role === 'teacher' ? await getStudentConnections(sessionId, data.roster) : [];
   return <div className="space-y-5">
     <Breadcrumbs ariaLabel={ct('breadcrumb')} items={[{ label: t('sessions'), href: '/teacher/sessions' }, { label: data.session.lesson_title }]} />
     <PageHeader
@@ -97,6 +100,7 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
     })()}
     <Card id="workflow"><h2 className="mb-3 text-xl font-bold">{t('sessionWorkflow')}</h2><SessionActions sessionId={sessionId} status={data.session.status} approved={!!data.session.approved_at} sources={allSessions ?? []} templates={data.templates} mode={data.session.mode} /></Card>
     {user.role === 'teacher' && ['ready','running'].includes(data.session.status) && <section aria-label={t('joinCode')}><h2 className="mb-3 text-2xl font-bold">{t('joinCode')}</h2><GenerateJoinCodeForm sessionId={sessionId} /></section>}
+    {user.role === 'teacher' && <section id="connections"><StudentConnectionsPanel sessionId={sessionId} rows={connectionRows} /></section>}
     <nav className="flex flex-wrap gap-3">{['groups','activities','tests','students','alerts','notes','evidence'].map((key) => <a className="min-h-12 content-center rounded-xl border bg-surface px-4" href={`#${key}`} key={key}>{t(`quick.${key}`)}</a>)}</nav>
     {data.session.mode === 'stations' && <section id="groups" className="space-y-3"><h2 className="text-2xl font-bold">{t('groups')}</h2><GroupPlanner sessionId={sessionId} roster={data.roster} initialGroups={initial} locked={locked} /></section>}
     <section id="activities" className="space-y-3"><Card><h2 className="text-xl font-bold">{t('activities')}</h2><p>{t('noActivitiesDescription')}</p></Card>{user.role === 'teacher' ? <ActivityWorkspace sessionId={sessionId} activities={activityData.activities} attempts={activityData.attempts} participation={activityData.participation} presentStudents={presentStudents} locked={locked} resultsLocked={resultsLocked} /> : <Card>{activityData.activities.map((activity) => <p key={activity.id}>{activity.title}</p>)}</Card>}</section>

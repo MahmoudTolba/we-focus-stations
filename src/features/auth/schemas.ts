@@ -28,6 +28,15 @@ export function joinSchema(locale: AppLocale) {
   });
 }
 
+export function resetConnectionSchema(locale: AppLocale) {
+  const m = messages(locale);
+  return z.object({
+    locale: z.enum(locales),
+    sessionId: z.string().uuid(m.session),
+    studentCode: z.string().trim().toUpperCase().regex(/^ST[0-9]{2,}$/, m.studentCode),
+  });
+}
+
 export function switchStudentSchema(locale: AppLocale) {
   const m = messages(locale);
   return z.object({

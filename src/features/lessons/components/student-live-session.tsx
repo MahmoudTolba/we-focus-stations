@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge, Card } from '@/components/ui';
 import { SwitchStudentForm } from '@/features/auth/components/ActionForms';
+import { StudentConnectionGuard } from '@/features/auth/components/StudentConnectionGuard';
 import { useRealtimeSession, type Rotation, type SessionState } from '@/hooks/use-realtime-session';
 import { useServerClock } from '@/hooks/use-server-clock';
 import { calculateRemainingMs } from '../timer';
@@ -16,9 +17,10 @@ function formatClock(milliseconds: number) {
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export function StudentLiveSession({ sessionId, mode, groupId, initialState, initialRotations }: {
+export function StudentLiveSession({ sessionId, mode, groupId, initialState, initialRotations, authUserId, studentId }: {
   sessionId: string; mode: 'stations' | 'traditional'; groupId: string | null;
   initialState: SessionState | null; initialRotations: Rotation[];
+  authUserId?: string; studentId?: string;
 }) {
   const t = useTranslations('student'); const timerT = useTranslations('timer');
   const { state, rotations, status } = useRealtimeSession(sessionId, initialState, initialRotations);
@@ -31,6 +33,7 @@ export function StudentLiveSession({ sessionId, mode, groupId, initialState, ini
   const movementActivity = mode === 'stations' && state?.phase === 'station' && rotation?.station === 'movement';
   const phaseKey = state ? `${state.phase}:${state.round ?? ''}:${state.active_assessment_id ?? ''}` : 'waiting';
   return <>
+  {authUserId && studentId && <StudentConnectionGuard authUserId={authUserId} studentId={studentId} sessionId={sessionId} />}
   <Card className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-bold">{t('liveStatus')}</h2><span className="text-sm" role="status">{status === 'connected' ? timerT('connection.connected') : status === 'polling' ? timerT('connection.polling') : timerT('connection.connecting')}</span></div>
     <p className="text-xl">{t('phase')}: <strong>{phase}</strong></p>

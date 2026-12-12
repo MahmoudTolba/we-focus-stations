@@ -258,7 +258,7 @@ test.describe.serial('Arabic journey', () => {
       await rejected.getByRole('button', { name: ar.join.submit }).click();
       // Wait for THIS attempt's response (the previous alert may still be in
       // the DOM at click time): rate-limited text, or fall back to any alert.
-      throttled = await rejected.getByText(ar.join.rateLimited)
+      throttled = await rejected.getByText(/محاولات كثيرة/)
         .waitFor({ state: 'visible', timeout: 8_000 }).then(() => true).catch(() => false);
       if (!throttled) await expect(rejected.getByRole('alert').first()).toBeVisible();
     }

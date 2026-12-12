@@ -604,7 +604,21 @@
     "switchTitle": "Switch student on this group device",
     "switchDescription": "Enter another student code from your group. You do not need the join code again.",
     "switch": "Switch student",
-    "switchFailed": "The student code is not available in this group."
+    "switchFailed": "The student code is not available in this group.",
+    "rateLimitedRetry": "Too many attempts. Please try again in {minutes} minutes.",
+    "sessionNotRunning": "This lesson is not running yet or has already finished.",
+    "connectionsTitle": "Student connections",
+    "connectionsDescription": "Latest join activity per student. Resetting a connection unlinks the student so the next join starts clean; clearing a lock removes recent failed attempts for that student.",
+    "lastJoined": "Last join",
+    "rejoins": "Rejoins",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "resetConnection": "Reset connection",
+    "resetDone": "Connection reset.",
+    "clearLock": "Clear lock",
+    "lockCleared": "Lock cleared.",
+    "failedAttempts": "Recent failed attempts",
+    "neverJoined": "No joins yet"
   },
   "student": {
     "title": "Student view",
@@ -620,7 +634,9 @@
     "currentStation": "Your group’s station",
     "activity": "Activity",
     "activityPlaceholder": "Activity instructions will appear here when available.",
-    "movementDeviceReminder": "Movement activity: put the device away and follow the teacher’s instructions."
+    "movementDeviceReminder": "Movement activity: put the device away and follow the teacher’s instructions.",
+    "deviceReplaced": "This student code was opened on another device. This device is no longer connected to the lesson.",
+    "connectionReset": "Your teacher reset this connection. Ask your teacher if you need to join again."
   },
   "ui": {
     "close": "Close",

@@ -21,10 +21,14 @@ export function ApprovalPanel({ sessionId, approved, assessmentId, students }: {
     const form = event.currentTarget;
     event.preventDefault();
     const fields = new FormData(form);
+    // FormData(form) excludes the clicked submit button; read its value from
+    // the submitter instead (approve/reject share name="decision").
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const decision = submitter instanceof HTMLButtonElement ? submitter.value : '';
     setBusy(true);
     const result = await approveSessionAction({
       sessionId,
-      decision: String(fields.get('decision') ?? ''),
+      decision,
       note: String(fields.get('note') ?? '') || null,
     });
     setBusy(false);

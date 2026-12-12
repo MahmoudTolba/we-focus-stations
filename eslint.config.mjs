@@ -5,5 +5,6 @@ import nextTypescript from 'eslint-config-next/typescript';
 export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
-  globalIgnores(['.next/**', 'node_modules/**', 'playwright-report/**', 'test-results/**']),
+  // Generated Supabase types: user-regenerated; do not lint (encoding varies).
+  globalIgnores(['.next/**', 'node_modules/**', 'playwright-report/**', 'test-results/**', 'src/types/database.ts']),
 ]);

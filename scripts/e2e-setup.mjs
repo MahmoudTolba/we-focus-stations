@@ -104,6 +104,7 @@ const assignments = [
   { profile_id: profileIds.TEACHER2, class_id: classBId, role: 'teacher' },
   { profile_id: profileIds.OBSERVER, class_id: classAId, role: 'observer' },
   { profile_id: profileIds.SUPERVISOR, class_id: classAId, role: 'supervisor' },
+  { profile_id: profileIds.SUPERVISOR, class_id: classBId, role: 'supervisor' },
 ].map((row) => ({ ...row, assigned_by: profileIds.ADMIN }));
 const { error: assignError } = await supabase.from('class_assignments').upsert(assignments, { onConflict: 'profile_id,class_id' });
 if (assignError) { process.stderr.write('Failed to assign staff to classes.\n'); process.exit(1); }

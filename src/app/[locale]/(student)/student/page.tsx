@@ -28,6 +28,6 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
   const { data: rotations } = membership ? await supabase.from('rotations').select(ROTATION_COLUMNS).eq('session_id', sessionId).eq('group_id', membership.group_id).order('round') : { data: [] };
   return <div className="space-y-5"><PageHeader title={t('title')} description={t('description')} /><Card>
     <dl className="mt-6 grid gap-4 sm:grid-cols-3"><div className="rounded-xl bg-surface-muted p-4"><dt className="font-semibold">{t('code')}</dt><dd className="mt-2 text-2xl font-bold" dir="ltr">{student?.code ?? '—'}</dd></div><div className="rounded-xl bg-surface-muted p-4"><dt className="font-semibold">{t('group')}</dt><dd className="mt-2 text-2xl font-bold">{group?.name ?? '—'}</dd></div><div className="rounded-xl bg-surface-muted p-4"><dt className="font-semibold">{t('session')}</dt><dd className="mt-2 text-xl font-bold">{session?.lesson_title ?? '—'}</dd></div></dl></Card>
-    <StudentLiveSession sessionId={sessionId} mode={session?.mode ?? 'stations'} groupId={membership?.group_id ?? null} initialState={liveState} initialRotations={rotations ?? []} />
+    <StudentLiveSession sessionId={sessionId} mode={session?.mode ?? 'stations'} groupId={membership?.group_id ?? null} initialState={liveState} initialRotations={rotations ?? []} authUserId={user.id} studentId={user.studentId} />
   </div>;
 }
