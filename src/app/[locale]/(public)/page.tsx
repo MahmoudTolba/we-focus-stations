@@ -87,16 +87,16 @@ export default function HomePage() {
   const t = useTranslations('landing');
   const locale = useLocale();
   const primaryButton =
-    'inline-flex min-h-12 items-center justify-center rounded-xl bg-brand-800 px-5 py-3 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+    'min-h-12 rounded-xl bg-brand-800 px-5 py-3 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
   const navLink = 'inline-flex min-h-11 items-center rounded-lg px-3 font-semibold text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-brand-700';
 
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 border-b border-line bg-surface pt-[max(0.5rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-2 sm:px-8">
-          <Link href="/" className="flex min-h-11 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-brand-700">
+          <Link href="/" aria-label={t('title')} className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-brand-700">
             <Logo locale={locale} size={42} variant="mark" priority decorative />
-            <span className="whitespace-nowrap font-bold text-ink">{t('title')}</span>
+            <span className="truncate font-bold text-ink">{t('title')}</span>
           </Link>
           <nav aria-label={t('navHow')} className="hidden items-center gap-1 md:flex">
             <a className={navLink} href="#how">{t('navHow')}</a>
@@ -104,10 +104,10 @@ export default function HomePage() {
             <a className={navLink} href="#measurement">{t('navMeasurement')}</a>
             <a className={navLink} href="#roles">{t('navRoles')}</a>
           </nav>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <LanguageSwitcher />
-            <Link href="/login" className={`${primaryButton} hidden sm:inline-flex`}>{t('loginCta')}</Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <ThemeToggle compact />
+            <LanguageSwitcher compact />
+            <Link href="/login" className={`${primaryButton} hidden items-center justify-center whitespace-nowrap sm:inline-flex`}>{t('loginCta')}</Link>
             <details className="group relative md:hidden">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl border border-line px-3 font-semibold focus-visible:outline-2 focus-visible:outline-brand-700 [&::-webkit-details-marker]:hidden">
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
@@ -118,7 +118,7 @@ export default function HomePage() {
                 <a className={navLink} href="#stations">{t('navStations')}</a>
                 <a className={navLink} href="#measurement">{t('navMeasurement')}</a>
                 <a className={navLink} href="#roles">{t('navRoles')}</a>
-                <Link className={`${primaryButton} mt-2`} href="/login">{t('loginCta')}</Link>
+                <Link className={`${primaryButton} mt-2 inline-flex w-full items-center justify-center`} href="/login">{t('loginCta')}</Link>
               </nav>
             </details>
           </div>
@@ -134,7 +134,7 @@ export default function HomePage() {
               <h1 className="mt-4 text-[clamp(2.1rem,5.2vw,3.9rem)] font-extrabold leading-[1.25] text-ink">{t('heroTitle')}</h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">{t('heroBody')}</p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/login" className={primaryButton}>{t('loginCta')}</Link>
+                <Link href="/login" className={`${primaryButton} inline-flex items-center justify-center`}>{t('loginCta')}</Link>
                 <Link href="/join" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-5 py-3 font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">{t('studentJoin')}</Link>
               </div>
             </div>
@@ -184,7 +184,7 @@ export default function HomePage() {
                 <span className="mb-1 block text-sm font-semibold text-ink">{t('studentCodeLabel')}</span>
                 <input id="landing-student-code" name="studentCode" autoComplete="off" autoCapitalize="characters" className="min-h-12 w-36 rounded-xl border border-line bg-surface px-4 text-ink focus-visible:outline-2 focus-visible:outline-brand-700" />
               </label>
-              <button type="submit" className={primaryButton}>{t('joinButton')}</button>
+              <button type="submit" className={`${primaryButton} inline-flex items-center justify-center`}>{t('joinButton')}</button>
             </form>
           </div>
         </section>
