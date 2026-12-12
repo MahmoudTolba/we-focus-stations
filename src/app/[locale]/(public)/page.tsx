@@ -3,7 +3,6 @@ import { LanguageSwitcher } from '@/components/language-switcher';
 import { Link } from '@/i18n/navigation';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Logo } from '@/components/brand/logo';
-import { AppFooter } from '@/components/ui/app-footer';
 
 // Landing page (Task J2): static, server-rendered explanation of the product
 // from docs/SRS.md. The display preview below is a labelled HTML/CSS sample,
@@ -326,9 +325,6 @@ export default function HomePage() {
         </section>
       </main>
 
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <AppFooter />
-      </div>
     </div>
   );
 }
