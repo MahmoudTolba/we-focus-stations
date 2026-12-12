@@ -2,17 +2,30 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens (Tasks D/E). Brand = teal; semantic scales meet WCAG AA in
-   both themes. `surface`/`ink`/`muted`/`line` flip under `.dark`. */
+/* Design tokens (Tasks D/E/J1). Brand = shield purple (#6E2380 primary,
+   #4E3380 deep indigo-violet); one warm amber accent for running states and
+   the timer. Semantic scales meet WCAG AA in both themes — verified pairs
+   and ratios are documented in docs/design-tokens.md. `surface`/`ink`/
+   `muted`/`line` and brand 600–800 flip under `.dark`. */
 @theme {
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-300: #5eead4;
-  --color-brand-400: #2dd4bf;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
+  --color-brand-50: #faf4fc;
+  --color-brand-100: #f4e9f8;
+  --color-brand-200: #e8d2f1;
+  --color-brand-300: #d8abe8;
+  --color-brand-400: #c078d6;
+  --color-brand-500: #a647c0;
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: #4e3380;
+  --color-brand-950: #2e1745;
+  --color-accent-50: #fef6e8;
+  --color-accent-400: #f6a83c;
+  --color-accent-500: #ee8f1f;
+  --color-accent-600: #c96a0a;
+  --color-accent-700: #9a5b00;
+  --color-stage: #17102a;
+  --color-paper: #ffffff;
   --color-success-50: #ecfdf3;
   --color-success-600: #067647;
   --color-success-700: #05603a;
@@ -27,8 +40,8 @@
   --color-ink: var(--text);
   --color-muted: var(--text-muted);
   --color-line: var(--border-line);
-  --shadow-card: 0 1px 3px rgb(16 24 40 / 0.08), 0 1px 2px rgb(16 24 40 / 0.06);
-  --shadow-pop: 0 12px 24px rgb(16 24 40 / 0.14);
+  --shadow-card: 0 1px 3px rgb(46 16 77 / 0.08), 0 1px 2px rgb(46 16 77 / 0.06);
+  --shadow-pop: 0 12px 24px rgb(46 16 77 / 0.14);
   --text-page-title: clamp(1.5rem, 1.15rem + 1.8vw, 2.25rem);
   --text-section-title: clamp(1.15rem, 1rem + 0.8vw, 1.5rem);
   --leading-relaxed-ar: 1.8;
@@ -37,21 +50,29 @@
 :root {
   color-scheme: light;
   --surface: #ffffff;
-  --surface-muted: #f1f5f9;
-  --text: #122033;
-  --text-muted: #475569;
-  --border-line: #cbd5e1;
-  --app-bg: #f8fafc;
+  --surface-muted: #f5f0fa;
+  --text: #2b1e35;
+  --text-muted: #5f5169;
+  --border-line: #9878b4;
+  --app-bg: #fbf9fd;
+  --brand-600: #8a2fa8;
+  --brand-700: #6e2380;
+  --brand-800: #622b7a;
 }
 
 .dark {
   color-scheme: dark;
-  --surface: #0f172a;
-  --surface-muted: #1e293b;
-  --text: #e2e8f0;
-  --text-muted: #a8b8cc;
-  --border-line: #475569;
-  --app-bg: #020617;
+  --surface: #20162e;
+  --surface-muted: #2c1f40;
+  --text: #f3edf8;
+  --text-muted: #bfa9d4;
+  --border-line: #7a5f99;
+  --app-bg: #140d1f;
+  /* Lighter brand tones for text/links/focus on dark surfaces; the 800 fill
+     stays dark enough for white button text (see docs/design-tokens.md). */
+  --brand-600: #c98fdc;
+  --brand-700: #d3a6e3;
+  --brand-800: #8a2fa8;
 }
 
 * { box-sizing: border-box; }
@@ -83,6 +104,12 @@ textarea:focus-visible { outline: 2px solid var(--color-brand-700); outline-offs
   }
 }
 
+/* Landing dot-grid texture (CSS only, theme-aware via the brand token). */
+.dot-grid {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-brand-700) 16%, transparent) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
 /* Supervisor filter drawer: always expanded on lg screens. */
 @media (min-width: 1024px) {
   details.filter-drawer > div { display: block !important; }
@@ -94,10 +121,13 @@ textarea:focus-visible { outline: 2px solid var(--color-brand-700); outline-offs
   :root, .dark {
     color-scheme: light;
     --surface: #ffffff;
-    --surface-muted: #f1f5f9;
-    --text: #111827;
-    --text-muted: #374151;
-    --border-line: #9ca3af;
+    --surface-muted: #f5f0fa;
+    --text: #1f1529;
+    --text-muted: #4a3f55;
+    --border-line: #9a8aa8;
     --app-bg: #ffffff;
+    --brand-600: #8a2fa8;
+    --brand-700: #6e2380;
+    --brand-800: #622b7a;
   }
 }

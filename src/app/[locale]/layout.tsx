@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import localFont from 'next/font/local';
 import { notFound } from 'next/navigation';
@@ -6,7 +6,7 @@ import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getLocale, getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
 import { getDirection } from '@/i18n/locale';
-import { appName, appTagline } from '@/config/app';
+import { appName, appTagline, BRAND_COLORS } from '@/config/app';
 import { cookies } from 'next/headers';
 import { parseThemeCookie, THEME_COOKIE_NAME } from '@/lib/theme';
 
@@ -40,10 +40,42 @@ const latinFont = localFont({
 
 export function generateStaticParams() { return routing.locales.map((locale) => ({ locale })); }
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: BRAND_COLORS.themeLight },
+    { media: '(prefers-color-scheme: dark)', color: BRAND_COLORS.themeDark },
+  ],
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
   const locale = await getLocale();
-  return { title: `${appName(locale)} · ${appTagline(locale)}`, description: t('description') };
+  const title = `${appName(locale)} · ${appTagline(locale)}`;
+  const description = t('description');
+  return {
+    title,
+    description,
+    manifest: '/brand/manifest.webmanifest',
+    icons: {
+      icon: [
+        { url: '/brand/favicon.ico', sizes: 'any' },
+        { url: '/brand/logo-32.png', sizes: '32x32', type: 'image/png' },
+        { url: '/brand/logo-192.png', sizes: '192x192', type: 'image/png' },
+      ],
+      apple: '/brand/logo-180.png',
+    },
+    openGraph: {
+      title,
+      description,
+      images: [{ url: '/brand/og-image.png', width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: ['/brand/og-image.png'],
+    },
+  };
 }
 
 export default async function LocaleLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {

@@ -139,7 +139,7 @@ function QuickEntryRow({ sessionId, student, assessmentId, initialAttendance, in
     </label>
     <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-1">
       {!disabled && <Button type="submit" variant="secondary" disabled={status === 'saving'}>{status === 'saving' ? t('saving') : t('saveRow')}</Button>}
-      {status === 'saved' && <span role="status" className="font-semibold text-brand-800">✓ {t('savedRow')}</span>}
+      {status === 'saved' && <span role="status" className="font-semibold text-brand-800 dark:text-brand-300">✓ {t('savedRow')}</span>}
       {status === 'error' && <>
         <span role="alert" className="text-sm font-semibold text-red-700">{errorCode ? t(`errors.${errorCode}`) : t('errors.save_failed')}</span>
         {lastPayload && <Button type="button" variant="ghost" onClick={() => { void send(lastPayload); }}>{t('retryRow')}</Button>}

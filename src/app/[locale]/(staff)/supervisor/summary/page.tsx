@@ -10,6 +10,7 @@ import { describeFilters, parseDashboardFilters } from '@/features/reports/filte
 import { PaperPrintButton } from '@/features/lessons/components/paper-print-button';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { appName, schoolName } from '@/config/app';
+import { Logo } from '@/components/brand/logo';
 import { getLocale } from 'next-intl/server';
 
 // FR-28 printable summary (browser Save-as-PDF friendly).
@@ -36,7 +37,7 @@ export default async function SupervisorSummaryPage({ searchParams }: { searchPa
   const fmt = await getFormatter();
   return <main className="space-y-5 bg-surface text-black print:text-black">
     <div className="print:hidden"><Breadcrumbs ariaLabel={ct('breadcrumb')} items={[{ label: st('title'), href: '/supervisor' }, { label: t('summaryTitle') }]} /></div>
-    <p className="font-bold">{appName(locale)} · {schoolName(locale)}</p>
+    <p className="flex items-center gap-2 font-bold"><Logo locale={locale} size={36} variant="mark" decorative />{appName(locale)} · {schoolName(locale)}</p>
     <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
       <div>
         <h1 className="text-2xl font-bold">{t('summaryTitle')}</h1>

@@ -1,5 +1,6 @@
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
 import { appName, schoolName } from '@/config/app';
+import { Logo } from '@/components/brand/logo';
 import { Badge, Card } from '@/components/ui';
 import { classifyAlert } from '@/features/redirections/classification';
 import type { KpiResult } from '../kpi';
@@ -34,7 +35,7 @@ export async function SessionReport({ data, viewerName }: { data: SessionReportD
 
   return <div className="space-y-5">
     <Card>
-      <p className="text-sm font-semibold text-brand-800">{appName(locale)} · {schoolName(locale)}</p>
+      <p className="flex items-center gap-2 text-sm font-semibold text-brand-800 dark:text-brand-300"><Logo locale={locale} size={36} variant="mark" decorative />{appName(locale)} · {schoolName(locale)}</p>
       <h1 className="text-3xl font-bold">{t('reportTitle')}</h1>
       <p className="mt-2 text-muted">{data.session.lesson_title} · {fmt.dateTime(new Date(`${data.session.session_date}T00:00:00`), { dateStyle: 'medium' })}{viewerName ? ` · ${t('preparedBy')}: ${viewerName}` : ''}</p>
     </Card>

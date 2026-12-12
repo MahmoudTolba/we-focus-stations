@@ -8,6 +8,21 @@ export const SCHOOL_AR = 'مدرسة WE للتكنولوجيا التطبيقي�
 export const SCHOOL_EN = 'WE School of Applied Technology · Tur Sinai';
 export const APP_VERSION: string = packageJson.version;
 
+/**
+ * Brand identity (Task J1): shield purple primary + deep indigo-violet,
+ * one warm amber accent. Used by metadata/viewport and the web manifest
+ * (public/brand/manifest.webmanifest mirrors theme/background values).
+ */
+export const BRAND_COLORS = {
+  primary: '#6E2380',
+  deep: '#4E3380',
+  accent: '#EE8F1F',
+  themeLight: '#6E2380',
+  themeDark: '#140D1F',
+  backgroundLight: '#FBF9FD',
+  backgroundDark: '#140D1F',
+} as const;
+
 export function appName(locale: string): string {
   return locale === 'en' ? APP_NAME_EN : APP_NAME_AR;
 }

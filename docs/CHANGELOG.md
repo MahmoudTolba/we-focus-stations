@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Staff sidebar refinement (Task I2): 32px logo mark in the shell header, prominent user card under the header (full name wraps to two lines, menu with profile/password/logout), equal 40px footer toolbar buttons, and reduced-motion-safe collapse transitions.
+- Landing page redesign (Task J2): editorial Arabic-first page with a live-style classroom display sample, join-code strip, 45-minute lesson timeline with the Latin-square rotation grid, stations/measurement/roles sections and privacy notes — all from SRS facts, no invented claims.
+- Brand identity (Task J1): app re-themed from teal to the school shield purple (`#6E2380`/`#4E3380`) with a warm amber accent for running/timer states; logo component in headers, footers, displays and print headers; favicons, web manifest, theme-color and OG/Twitter metadata. Verified token contrast pairs are documented in `docs/design-tokens.md`.
 - Student rejoin and join throttling (Task K): a student can rejoin from a new browser/device with the same codes (newest connection wins, superseded device gets a calm message), failed attempts only are throttled per IP / student code / join code with retry-after guidance, and teachers get a Student connections panel (last join, rejoins, reset connection, clear lock) on the session page.
 - Sidebar redesign: prominent user card with greeting, initials avatar and dropdown menu (profile / password / logout), icon navigation grouped by section, compact footer toolbar with version, and a 72px collapsed rail.
 - Profile display names now come from the user's own account (trimmed name → email local part → “User”), never a role word; profile triggers no longer default to “Student”, and every user can edit their own display name at **My profile**.

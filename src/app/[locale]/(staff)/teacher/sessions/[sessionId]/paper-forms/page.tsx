@@ -7,6 +7,7 @@ import { Link } from '@/i18n/navigation';
 import { PaperPrintButton } from '@/features/lessons/components/paper-print-button';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { appName, schoolName } from '@/config/app';
+import { Logo } from '@/components/brand/logo';
 import { getLocale } from 'next-intl/server';
 
 // Printable paper fallback (FR-18/FR-19, NFR-04): used when the network or
@@ -39,7 +40,7 @@ export default async function PaperFormsPage({ params }: { params: Promise<{ ses
   const cell = 'border border-line px-2 py-2 text-center';
   return <main className="space-y-6 bg-surface text-black">
     <div className="print:hidden"><Breadcrumbs ariaLabel={ct('breadcrumb')} items={[{ label: t('sessions'), href: '/teacher/sessions' }, { label: session.lesson_title, href: `/teacher/sessions/${sessionId}` }, { label: t('paperFormsTitle') }]} /></div>
-    <p className="font-bold">{appName(locale)} · {schoolName(locale)}</p>
+    <p className="flex items-center gap-2 font-bold"><Logo locale={locale} size={36} variant="mark" decorative />{appName(locale)} · {schoolName(locale)}</p>
     <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
       <div>
         <h1 className="text-2xl font-bold">{t('paperFormsTitle')}</h1>

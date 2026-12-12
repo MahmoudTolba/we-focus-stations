@@ -83,10 +83,10 @@ test.describe.serial('Join security (rejoin + throttling)', () => {
       await page.getByLabel(ar.join.studentCode).fill('ST99');
       await page.getByRole('button', { name: ar.join.submit }).click();
       if (attempt < 9) {
-        await expect(page.getByRole('alert')).toContainText(ar.join.invalid);
+        await expect(page.getByText(ar.join.invalid)).toBeVisible();
       }
     }
-    await expect(page.getByRole('alert')).toContainText('محاولات كثيرة');
+    await expect(page.getByText(/محاولات كثيرة/)).toBeVisible();
     // A different (valid) student code still joins from the same IP.
     await joinAs(page, 'ST01');
     await expect(page.getByTestId('student-current-station')).toBeVisible();

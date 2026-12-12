@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { LogoutButton } from '@/features/auth/components/LogoutButton';
 import { appName, APP_VERSION } from '@/config/app';
+import { Logo } from '@/components/brand/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { activeNavHref, parseSidebarCollapsed, roleNavItems, SIDEBAR_COOKIE_NAME, type NavIconKey, type NavItem, type NavSectionKey } from '@/config/navigation';
 import { roleHomePath, type AppRole } from '@/lib/auth/authorization';
@@ -55,7 +56,7 @@ function NavList({ role, activeHref, collapsed = false, onNavigate }: {
             aria-label={collapsed ? t(item.labelKey) : undefined}
             title={collapsed ? t(item.labelKey) : undefined}
             onClick={onNavigate}
-            className={`flex min-h-11 items-center gap-3 rounded-xl border-s-4 px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${collapsed ? 'justify-center border-s-transparent px-0' : ''} ${active ? 'border-brand-700 bg-brand-50 text-brand-900 dark:border-brand-400 dark:bg-white/10 dark:text-brand-100' : 'border-transparent text-ink hover:bg-surface-muted'}`}
+            className={`flex min-h-11 items-center gap-3 rounded-xl border-s-4 px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${collapsed ? 'justify-center border-s-transparent px-0' : ''} ${active ? 'border-brand-700 bg-brand-50 text-brand-900 dark:border-brand-400 dark:bg-paper/10 dark:text-brand-100' : 'border-transparent text-ink hover:bg-surface-muted'}`}
           >
             <NavIcon icon={item.icon} />
             <span className={collapsed ? 'sr-only' : 'whitespace-nowrap'}>{t(item.labelKey)}</span>
@@ -102,13 +103,13 @@ function UserCard({ displayName, nameMissing, role, collapsed = false, onNavigat
       aria-controls={menuId}
       title={collapsed ? `${displayName} · ${rt(role)}` : undefined}
       onClick={() => { setOpenedForPath(pathname); setMenuOpen((open) => !open || openedForPath !== pathname); }}
-      className={`flex w-full items-center gap-3 rounded-2xl border border-line bg-surface-muted p-2 text-start hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:hover:bg-white/10 ${collapsed ? 'justify-center px-0' : ''}`}
+      className={`flex w-full items-center gap-3 rounded-2xl border border-line bg-surface-muted p-2 text-start hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:hover:bg-paper/10 ${collapsed ? 'justify-center px-0' : ''}`}
     >
-      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-100 text-base font-bold text-brand-900 dark:bg-white/10 dark:text-brand-100">{displayNameInitials(displayName)}</span>
+      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-100 text-base font-bold text-brand-900 dark:bg-paper/10 dark:text-brand-100">{displayNameInitials(displayName)}</span>
       {!collapsed && (
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-semibold text-muted">{t('welcome')}</span>
-          <span className="block text-lg font-semibold leading-snug line-clamp-2" title={displayName}>{displayName}</span>
+          <span className="block text-lg font-semibold leading-snug line-clamp-2" title={displayName.length > 24 ? displayName : undefined}>{displayName}</span>
           <Badge>{rt(role)}</Badge>
         </span>
       )}
@@ -147,7 +148,7 @@ function FooterToolbar({ collapsed = false, variant = 'sidebar' }: { collapsed?:
         href="/changelog"
         aria-label={ct('changelog')}
         title={ct('changelog')}
-        className="grid size-10 min-h-10 min-w-10 place-items-center rounded-xl border border-line bg-surface text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+        className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13Z" /><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" /></svg>
       </Link>
@@ -219,9 +220,9 @@ export function AppShell({ displayName, nameMissing = false, role, children, foo
     <div className="flex h-full flex-col gap-2 overflow-y-auto p-4">
       <div className={`flex items-center gap-2 ${isCollapsed ? 'flex-col' : 'justify-between'}`}>
         <Link href={homeHref} onClick={() => setDrawerOpen(false)} className="flex min-h-11 items-center gap-2" aria-label={brand}>
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-800 text-sm font-bold text-white">WE</span>
-          {!isCollapsed && <span className="whitespace-nowrap font-bold text-brand-900 dark:text-brand-100">{brand}</span>}
-          {isCollapsed && <span className="sr-only">{brand}</span>}
+          {isCollapsed
+            ? <Logo locale={locale} size={32} variant="mark" priority decorative />
+            : <Logo locale={locale} size={32} variant="horizontal" priority decorative />}
         </Link>
         {variant === 'sidebar' && (
           <button
@@ -251,7 +252,7 @@ export function AppShell({ displayName, nameMissing = false, role, children, foo
 
   return <div className="min-h-screen bg-surface-muted lg:flex">
     <aside
-      className={`sticky top-0 hidden h-dvh shrink-0 border-e border-line bg-surface transition-[width] duration-200 lg:block ${collapsed ? 'w-[72px]' : 'w-[272px]'}`}
+      className={`sticky top-0 hidden h-dvh shrink-0 border-e border-line bg-surface transition-[width] duration-200 motion-reduce:transition-none lg:block ${collapsed ? 'w-[72px]' : 'w-[272px]'}`}
       aria-label={t('primary')}
     >
       {sidebarContent(collapsed, 'sidebar')}
@@ -270,17 +271,17 @@ export function AppShell({ displayName, nameMissing = false, role, children, foo
           <span aria-hidden="true">{isDrawerOpen ? '✕' : '☰'}</span>
         </button>
         <Link href={homeHref} className="flex min-h-12 min-w-0 flex-1 items-center gap-2">
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-800 text-sm font-bold text-white">WE</span>
+          <Logo locale={locale} size={32} variant="mark" priority decorative />
           <span className="truncate font-bold text-brand-900 dark:text-brand-100">{brand}</span>
         </Link>
-        <Link href="/profile" aria-label={t('myProfile')} className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-900 dark:bg-white/10 dark:text-brand-100">
+        <Link href="/profile" aria-label={t('myProfile')} className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-900 dark:bg-paper/10 dark:text-brand-100">
           <span aria-hidden="true">{displayNameInitials(displayName)}</span>
         </Link>
       </header>
 
       {isDrawerOpen && (
         <div id="app-drawer" className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={t('primary')}>
-          <button type="button" aria-label={t('closeMenu')} className="absolute inset-0 bg-slate-950/50" onClick={() => setDrawerOpen(false)} />
+          <button type="button" aria-label={t('closeMenu')} className="absolute inset-0 bg-stage/50" onClick={() => setDrawerOpen(false)} />
           <div ref={drawerRef} className="absolute inset-y-0 start-0 w-[272px] max-w-[85vw] overflow-y-auto bg-surface py-[env(safe-area-inset-top)] shadow-pop">
             {sidebarContent(false, 'drawer')}
           </div>

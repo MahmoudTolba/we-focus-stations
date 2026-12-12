@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocale, useTranslations } from 'next-intl';
@@ -18,10 +18,26 @@ export function JoinForm() {
   const t = useTranslations('join');
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<JoinInput>({
+  const { register, handleSubmit, setError, setValue, formState: { errors, isSubmitting } } = useForm<JoinInput>({
     resolver: zodResolver(joinSchema(locale)),
     defaultValues: { locale, joinCode: '', studentCode: '' },
   });
+
+  // Landing join strip may prefill via ?joinCode=&studentCode= — validate
+  // with the same schema and prefill only; never auto-submit.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const candidate = {
+      locale,
+      joinCode: params.get('joinCode') ?? '',
+      studentCode: params.get('studentCode') ?? '',
+    };
+    const parsed = joinSchema(locale).safeParse(candidate);
+    if (parsed.success) {
+      setValue('joinCode', parsed.data.joinCode);
+      setValue('studentCode', parsed.data.studentCode);
+    }
+  }, [locale, setValue]);
 
   const submit = handleSubmit(async (values) => {
     setServerError(null);
