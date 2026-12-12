@@ -14,4 +14,10 @@ if (result.status !== 0) {
 }
 // Strip any BOM and write UTF-8 without BOM (Node's 'utf8' never adds one).
 const typescript = (result.stdout ?? '').replace(/^\uFEFF/, '');
+// Safety check: refuse to overwrite the generated types with empty/garbage
+// output (e.g. a CLI error printed to stdout).
+if (!typescript.trim() || !typescript.startsWith('export type Json')) {
+  process.stderr.write('Supabase type generation returned unexpected output; src/types/database.ts was not modified.\n');
+  process.exit(1);
+}
 writeFileSync('src/types/database.ts', typescript, { encoding: 'utf8' });
